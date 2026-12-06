@@ -3,6 +3,7 @@ QEMU ?= qemu-system-riscv64
 CPUS ?= 3
 PANIC_TEST ?= 0
 VM_FAULT_TEST ?= 0
+FS_DEMO ?= 1
 GDB_PORT ?= 1234
 QEMU_CPU ?= rv64,sstc=true
 
@@ -17,7 +18,8 @@ QEMU_DISK = -global virtio-mmio.force-legacy=false \
 OBJECTS := $(BUILD)/entry.o $(BUILD)/mstart.o $(BUILD)/main.o \
     $(BUILD)/uart.o $(BUILD)/panic.o $(BUILD)/trap_entry.o $(BUILD)/trap.o \
     $(BUILD)/page.o $(BUILD)/vm.o $(BUILD)/user.o $(BUILD)/user_image.o \
-    $(BUILD)/smp.o $(BUILD)/sync.o $(BUILD)/virtio_blk.o $(BUILD)/swap.o $(BUILD)/disk_test.o
+    $(BUILD)/smp.o $(BUILD)/sync.o $(BUILD)/virtio_blk.o $(BUILD)/swap.o $(BUILD)/disk_test.o \
+    $(BUILD)/fs.o $(BUILD)/fs_test.o
 
 ARCH_FLAGS := -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax
 CFLAGS := -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie \
@@ -42,10 +44,12 @@ $(BUILD)/mstart.o: boot/mstart.S | $(BUILD)
 	$(CC) $(ARCH_FLAGS) -g -c $< -o $@
 
 $(BUILD)/main.o: kernel/main.c kernel/boot.h kernel/panic.h drivers/uart.h kernel/trap.h \
-                 mm/page.h mm/vm.h kernel/user.h kernel/smp.h drivers/virtio_blk.h kernel/disk_test.h | $(BUILD)
+                 mm/page.h mm/vm.h kernel/user.h kernel/smp.h drivers/virtio_blk.h \
+                 kernel/disk_test.h kernel/fs_test.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) \
 		-DCORTEX_PANIC_TEST=$(PANIC_TEST) \
 		-DCORTEX_VM_FAULT_TEST=$(VM_FAULT_TEST) \
+		-DCORTEX_FS_DEMO=$(FS_DEMO) \
 		-c $< -o $@
 
 $(BUILD)/panic.o: kernel/panic.c kernel/panic.h drivers/uart.h | $(BUILD)
@@ -97,6 +101,12 @@ $(BUILD)/swap.o: mm/swap.c mm/swap.h mm/page.h abi/disk_layout.h drivers/virtio_
 
 $(BUILD)/disk_test.o: kernel/disk_test.c kernel/disk_test.h kernel/panic.h drivers/uart.h \
                      mm/swap.h mm/page.h abi/disk_layout.h drivers/virtio_blk.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/fs.o: fs/fs.c fs/fs.h abi/disk_layout.h drivers/virtio_blk.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/fs_test.o: kernel/fs_test.c kernel/fs_test.h kernel/panic.h drivers/uart.h fs/fs.h mm/page.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(KERNEL): $(OBJECTS) linker.ld

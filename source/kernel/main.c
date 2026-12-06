@@ -8,6 +8,7 @@
 #include "user.h"
 #include "../drivers/virtio_blk.h"
 #include "disk_test.h"
+#include "fs_test.h"
 
 volatile unsigned int boot_stage;
 
@@ -46,7 +47,11 @@ _Noreturn void s_main(void)
 #endif
 
     virtio_blk_init();
+#if CORTEX_FS_DEMO
+    fs_self_test();
+#else
     disk_self_test();
+#endif
     smp_start();
     user_run();
 }
