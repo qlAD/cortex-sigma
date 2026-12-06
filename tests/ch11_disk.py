@@ -16,8 +16,8 @@ USER_DONE = "[thread] shared address space reclaimed"
 RETAINED = "[disk] scratch sector retained from a previous boot"
 
 
-def boot(qemu, kernel, image, stop_at):
-    cmd = [qemu, "-machine", "virt", "-cpu", "rv64,sstc=true", "-bios", "none",
+def boot(qemu, kernel, image, stop_at, *, cpu="rv64,sstc=true"):
+    cmd = [qemu, "-machine", "virt", "-cpu", cpu, "-bios", "none",
            "-kernel", str(kernel), "-m", "128M", "-smp", "3", "-nographic"]
     if image is not None:
         cmd += ["-global", "virtio-mmio.force-legacy=false",

@@ -67,6 +67,15 @@ void page_free(void *page)
     free_pages = entry;
 }
 
+unsigned long page_allocated_count(void)
+{
+    unsigned long count = 0;
+    for (unsigned long i = 0; i < RAM_PAGE_COUNT; ++i) {
+        count += allocated[i] != 0;
+    }
+    return count;
+}
+
 void page_self_test(void)
 {
     unsigned long *first = page_alloc();

@@ -1,5 +1,6 @@
 #include "vm.h"
 #include "page.h"
+#include "swap.h"
 #include "../drivers/virtio_blk.h"
 #include "../kernel/panic.h"
 
@@ -38,16 +39,16 @@ static unsigned long *new_table(void)
     return table;
 }
 
-static void map_page(unsigned long *table, unsigned long va,
-                     unsigned long pa, unsigned long perm)
+static unsigned long *walk_leaf(unsigned long *table, unsigned long va, int create)
 {
-    KASSERT(((va | pa) & (PAGE_SIZE - 1)) == 0);
-
     for (int level = 2; level > 0; --level) {
         unsigned int index = (va >> (12 + 9 * level)) & 0x1ffu;
         unsigned long entry = table[index];
 
         if ((entry & PTE_V) == 0) {
+            if (!create) {
+                return 0;
+            }
             unsigned long *next = new_table();
             entry = pte_from_pa((unsigned long)next) | PTE_V;
             table[index] = entry;
@@ -56,11 +57,23 @@ static void map_page(unsigned long *table, unsigned long va,
         table = (unsigned long *)pa_from_pte(entry);
     }
 
-    unsigned int index = (va >> 12) & 0x1ffu;
-    KASSERT((table[index] & PTE_V) == 0);
-    table[index] = pte_from_pa(pa) | perm | PTE_V | PTE_A;
+    return &table[(va >> 12) & 0x1ffu];
+}
+
+static void fence_page(unsigned long va)
+{
+    __asm__ volatile ("sfence.vma %0, zero" :: "r"(va) : "memory");
+}
+
+static void map_page(unsigned long *table, unsigned long va,
+                     unsigned long pa, unsigned long perm)
+{
+    KASSERT(((va | pa) & (PAGE_SIZE - 1)) == 0);
+    unsigned long *leaf = walk_leaf(table, va, 1);
+    KASSERT((*leaf & PTE_V) == 0);
+    *leaf = pte_from_pa(pa) | perm | PTE_V | PTE_A;
     if ((perm & PTE_W) != 0) {
-        table[index] |= PTE_D;
+        *leaf |= PTE_D;
     }
 }
 
@@ -151,18 +164,14 @@ void vm_space_unmap_stack(unsigned long *root, unsigned long va)
     KASSERT(root != 0 && root != kernel_root);
     KASSERT(va == USER_STACK_A_VA || va == USER_STACK_B_VA);
 
-    unsigned long *low = (unsigned long *)pa_from_pte(root[0]);
-    unsigned long branch = low[(va >> 21) & 0x1ffu];
-    KASSERT((branch & PTE_V) != 0);
-
-    unsigned long *leaves = (unsigned long *)pa_from_pte(branch);
-    unsigned long *leaf = &leaves[(va >> 12) & 0x1ffu];
+    unsigned long *leaf = walk_leaf(root, va, 0);
+    KASSERT(leaf != 0);
     unsigned long entry = *leaf;
     KASSERT((entry & (PTE_V | PTE_U | PTE_W)) == (PTE_V | PTE_U | PTE_W));
 
     *leaf = 0;
     if (root == active_root) {
-        __asm__ volatile ("sfence.vma %0, zero" :: "r"(va) : "memory");
+        fence_page(va);
     }
     page_free((void *)pa_from_pte(entry));
 }
@@ -189,4 +198,135 @@ void vm_space_destroy(unsigned long *root)
     page_free(leaves);
     page_free(low);
     page_free(root);
+}
+
+#define ANON_PERM (PTE_U | PTE_R | PTE_W | PTE_D)
+
+_Static_assert(USER_PAGE_BYTES == PAGE_SIZE, "user page size");
+_Static_assert((USER_ANON_VA & (PAGE_SIZE - 1)) == 0, "aligned anonymous window");
+_Static_assert(USER_ANON_VA >= USER_STACK_B_VA + PAGE_SIZE &&
+               ((USER_ANON_END - 1) >> 21) == (USER_TEXT_VA >> 21),
+               "anonymous pages use the pinned mappings' existing leaf table");
+_Static_assert(VM_ANON_RESIDENT_LIMIT > 0 && VM_ANON_RESIDENT_LIMIT < USER_ANON_PAGES,
+               "the demo must outgrow its resident budget");
+
+static unsigned long anon_va(unsigned int index)
+{
+    return USER_ANON_VA + index * PAGE_SIZE;
+}
+
+static unsigned long *anon_leaf(unsigned long *root, unsigned int index)
+{
+    unsigned long *leaf = walk_leaf(root, anon_va(index), 0);
+    KASSERT(leaf != 0);
+    return leaf;
+}
+
+static void evict_anon(unsigned long *root, struct vm_pager *pager)
+{
+    /* Only hart 0 uses this root, and traps run with SIE cleared. */
+    for (unsigned int scanned = 0; scanned < 2 * USER_ANON_PAGES; ++scanned) {
+        unsigned int index = pager->hand;
+        pager->hand = (index + 1) % USER_ANON_PAGES;
+        unsigned long *pte = anon_leaf(root, index);
+        if ((*pte & PTE_V) == 0) {
+            continue;
+        }
+
+        KASSERT(pager->backing[index] == 0);
+        if ((*pte & PTE_A) != 0) {
+            *pte &= ~PTE_A;
+            fence_page(anon_va(index));
+            ++pager->second_chances;
+            continue;
+        }
+
+        int slot = swap_slot_alloc();
+        KASSERT(slot >= 0 && "swap slots exhausted");
+        void *frame = (void *)pa_from_pte(*pte);
+        if (swap_write((unsigned int)slot, frame) != 0) {
+            swap_slot_free((unsigned int)slot);
+            panic_at(__FILE__, __LINE__, "swap-out I/O failed");
+        }
+
+        pager->backing[index] = (unsigned int)slot + 1;
+        *pte = 0;
+        fence_page(anon_va(index));
+        page_free(frame);
+        --pager->resident;
+        ++pager->swap_outs;
+        return;
+    }
+    panic_at(__FILE__, __LINE__, "clock found no resident victim");
+}
+
+int vm_pager_fault(unsigned long *root, struct vm_pager *pager, unsigned long addr)
+{
+    if (addr < USER_ANON_VA || addr >= USER_ANON_END) {
+        return 0;
+    }
+    KASSERT(root != 0 && root == active_root && root != kernel_root);
+    KASSERT(pager->resident <= VM_ANON_RESIDENT_LIMIT);
+    unsigned int index = (addr - USER_ANON_VA) / PAGE_SIZE;
+    unsigned long va = anon_va(index);
+    unsigned long *pte = anon_leaf(root, index);
+    unsigned int backing = pager->backing[index];
+
+    if ((*pte & PTE_V) != 0) {
+        /* If the hart faults on A=0 instead of setting it, record the hit here. */
+        const unsigned long mask = PTE_V | PTE_U | PTE_R | PTE_W | PTE_X | PTE_A | PTE_D;
+        if ((*pte & mask) != (PTE_V | ANON_PERM)) {
+            return 0;
+        }
+        KASSERT(backing == 0);
+        *pte |= PTE_A;
+        fence_page(va);
+        ++pager->access_faults;
+        return 1;
+    }
+
+    if (pager->resident == VM_ANON_RESIDENT_LIMIT) {
+        evict_anon(root, pager);
+    }
+    void *frame = page_alloc();
+    KASSERT(frame != 0);
+    if (backing != 0 && swap_read(backing - 1, frame) != 0) {
+        page_free(frame);
+        panic_at(__FILE__, __LINE__, "swap-in I/O failed");
+    }
+
+    *pte = pte_from_pa((unsigned long)frame) | ANON_PERM | PTE_V | PTE_A;
+    fence_page(va);
+    ++pager->resident;
+    if (pager->resident > pager->peak) {
+        pager->peak = pager->resident;
+    }
+    if (backing == 0) {
+        ++pager->zero_faults;
+    } else {
+        swap_slot_free(backing - 1);
+        pager->backing[index] = 0;
+        ++pager->swap_ins;
+    }
+    return 1;
+}
+
+void vm_pager_destroy(unsigned long *root, struct vm_pager *pager)
+{
+    KASSERT(root != 0 && root != kernel_root && root != active_root);
+    for (unsigned int i = 0; i < USER_ANON_PAGES; ++i) {
+        unsigned long *pte = anon_leaf(root, i);
+        unsigned long entry = *pte;
+        unsigned int backing = pager->backing[i];
+        if ((entry & PTE_V) != 0) {
+            KASSERT(backing == 0 && pager->resident != 0);
+            *pte = 0;
+            page_free((void *)pa_from_pte(entry));
+            --pager->resident;
+        } else if (backing != 0) {
+            swap_slot_free(backing - 1);
+            pager->backing[i] = 0;
+        }
+    }
+    KASSERT(pager->resident == 0);
 }

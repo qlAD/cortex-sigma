@@ -4,6 +4,8 @@ CPUS ?= 3
 PANIC_TEST ?= 0
 VM_FAULT_TEST ?= 0
 FS_DEMO ?= 1
+PAGING_DEMO ?= 1
+PAGING_FAULT_TEST ?= 0
 GDB_PORT ?= 1234
 QEMU_CPU ?= rv64,sstc=true
 
@@ -20,6 +22,10 @@ OBJECTS := $(BUILD)/entry.o $(BUILD)/mstart.o $(BUILD)/main.o \
     $(BUILD)/page.o $(BUILD)/vm.o $(BUILD)/user.o $(BUILD)/user_image.o \
     $(BUILD)/smp.o $(BUILD)/sync.o $(BUILD)/virtio_blk.o $(BUILD)/swap.o $(BUILD)/disk_test.o \
     $(BUILD)/fs.o $(BUILD)/fs_test.o
+USER_OBJECTS := $(BUILD)/hello.o
+ifneq ($(PAGING_DEMO),0)
+USER_OBJECTS += $(BUILD)/paging.o
+endif
 
 ARCH_FLAGS := -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax
 CFLAGS := -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie \
@@ -67,15 +73,19 @@ $(BUILD)/trap.o: kernel/trap.c kernel/trap.h kernel/panic.h drivers/uart.h kerne
 $(BUILD)/page.o: mm/page.c mm/page.h kernel/panic.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/vm.o: mm/vm.c mm/vm.h mm/page.h kernel/panic.h abi/user_layout.h drivers/virtio_blk.h | $(BUILD)
+$(BUILD)/vm.o: mm/vm.c mm/vm.h mm/page.h mm/swap.h kernel/panic.h \
+               abi/user_layout.h abi/disk_layout.h drivers/virtio_blk.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/hello.o: user/hello.S abi/syscall.h abi/user_layout.h | $(BUILD)
-	$(CC) $(ARCH_FLAGS) -g -c $< -o $@
+	$(CC) $(ARCH_FLAGS) -DCORTEX_PAGING_DEMO=$(PAGING_DEMO) -g -c $< -o $@
 
-$(BUILD)/user.elf: $(BUILD)/hello.o user/user.ld
+$(BUILD)/paging.o: user/paging.S abi/user_layout.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) -DCORTEX_PAGING_FAULT_TEST=$(PAGING_FAULT_TEST) -g -c $< -o $@
+
+$(BUILD)/user.elf: $(USER_OBJECTS) user/user.ld
 	$(CC) $(ARCH_FLAGS) -nostdlib -static -no-pie \
-	-Wl,--build-id=none,--no-relax -T user/user.ld $< -o $@
+	-Wl,--build-id=none,--no-relax -T user/user.ld $(USER_OBJECTS) -o $@
 
 $(BUILD)/user.bin: $(BUILD)/user.elf
 	$(OBJCOPY) -O binary --only-section=.text $< $@
@@ -84,8 +94,9 @@ $(BUILD)/user_image.o: kernel/user_image.S $(BUILD)/user.bin
 	$(CC) $(ARCH_FLAGS) -DUSER_IMAGE='"$(BUILD)/user.bin"' -c $< -o $@
 
 $(BUILD)/user.o: kernel/user.c kernel/user.h kernel/trap.h kernel/panic.h \
-	abi/syscall.h drivers/uart.h mm/page.h mm/vm.h abi/user_layout.h | $(BUILD)
-	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
+	abi/syscall.h abi/user_layout.h abi/disk_layout.h drivers/uart.h drivers/virtio_blk.h \
+	mm/page.h mm/vm.h mm/swap.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_PAGING_DEMO=$(PAGING_DEMO) -c $< -o $@
 
 $(BUILD)/smp.o: kernel/smp.c kernel/smp.h kernel/panic.h kernel/trap.h drivers/uart.h kernel/sync.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_BOOT_HARTS=$(CPUS) -c $< -o $@
@@ -96,7 +107,7 @@ $(BUILD)/sync.o: kernel/sync.c kernel/sync.h kernel/panic.h drivers/uart.h | $(B
 $(BUILD)/virtio_blk.o: drivers/virtio_blk.c drivers/virtio_blk.h kernel/panic.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/swap.o: mm/swap.c mm/swap.h mm/page.h abi/disk_layout.h drivers/virtio_blk.h | $(BUILD)
+$(BUILD)/swap.o: mm/swap.c mm/swap.h mm/page.h abi/disk_layout.h drivers/virtio_blk.h kernel/panic.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/disk_test.o: kernel/disk_test.c kernel/disk_test.h kernel/panic.h drivers/uart.h \
