@@ -10,8 +10,18 @@
     .type m_start, @function
 m_start:
     csrw    satp, zero
-    csrw    medeleg, zero
-    csrw    mideleg, zero
+
+    li      t0, (1 << 9)
+    csrw    medeleg, t0
+
+    li      t0, (1 << 5)
+    csrw    mideleg, t0
+
+    li      t0, (1 << 1)
+    csrs    mcounteren, t0
+
+    li      t0, 0x8000000000000000
+    csrs    menvcfg, t0
 
     li      t0, -1
     csrw    pmpaddr0, t0
