@@ -4,6 +4,7 @@
 #include "trap.h"
 #include "../mm/page.h"
 #include "../mm/vm.h"
+#include "user.h"
 
 volatile unsigned int boot_stage;
 
@@ -41,9 +42,5 @@ _Noreturn void s_main(void)
     panic_at(__FILE__, __LINE__, "unmapped load returned");
 #endif
 
-    uart_puts("[boot] assertions passed; entering idle\n");
-
-    for (;;) {
-        __asm__ volatile ("wfi");
-    }
+    user_run();
 }

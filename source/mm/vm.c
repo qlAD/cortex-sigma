@@ -11,11 +11,13 @@ enum {
     PTE_R = 1u << 1,
     PTE_W = 1u << 2,
     PTE_X = 1u << 3,
+    PTE_U = 1u << 4,
     PTE_A = 1u << 6,
     PTE_D = 1u << 7,
 };
 
 extern char __kernel_rw_start[];
+static unsigned long *active_root;
 
 static unsigned long pte_from_pa(unsigned long pa)
 {
@@ -82,9 +84,22 @@ void vm_init(void)
     __asm__ volatile ("csrr %0, satp" : "=r"(actual));
     KASSERT(actual == satp);
 
+    active_root = root;
+
     volatile unsigned long *alias = (volatile unsigned long *)ALIAS_VA;
     *identity = 0x53563339ul;
     KASSERT(*alias == 0x53563339ul);
     *alias = 0x434f5254ul;
     KASSERT(*identity == 0x434f5254ul);
+}
+
+void vm_map_user_page(unsigned long va, void *pa, int executable)
+{
+    KASSERT(active_root != 0);
+    KASSERT(va >= PAGE_SIZE && va < (1ul << 38));
+    KASSERT((unsigned long)pa >= RAM_BASE && (unsigned long)pa < RAM_LIMIT);
+
+    unsigned long perm = PTE_U | PTE_R | (executable ? PTE_X : PTE_W);
+    map_page(active_root, va, (unsigned long)pa, perm);
+    __asm__ volatile ("sfence.vma zero, zero" ::: "memory");
 }
