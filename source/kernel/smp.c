@@ -1,4 +1,5 @@
 #include "smp.h"
+#include "sync.h"
 #include "panic.h"
 #include "trap.h"
 #include "../drivers/uart.h"
@@ -35,6 +36,8 @@ void smp_start(void)
         uart_putc((char)('0' + hart));
         uart_puts(" online in S-mode\n");
     }
+    sync_hart_run(0, CORTEX_BOOT_HARTS);
+    sync_verify(CORTEX_BOOT_HARTS);
 }
 
 _Noreturn void smp_secondary(unsigned long hart)
@@ -47,6 +50,7 @@ _Noreturn void smp_secondary(unsigned long hart)
                       :: "r"(boot_satp) : "memory");
     trap_init();
     __atomic_store_n(&online[hart], 1, __ATOMIC_RELEASE);
+    sync_hart_run((unsigned int)hart, CORTEX_BOOT_HARTS);
 
     for (;;) {
         __asm__ volatile ("wfi");
