@@ -1,0 +1,35 @@
+make: Entering directory '/home/qlad/cortex-sigma/source'
+test -e "/home/qlad/cortex-sigma/build/ch16-tiUv59/shell/interactive.img" || python3 -c 'import sys; open(sys.argv[1], "xb").truncate(8 * 1024 * 1024)' "/home/qlad/cortex-sigma/build/ch16-tiUv59/shell/interactive.img"
+qemu-system-riscv64 -machine virt -cpu rv64,sstc=true -bios none -kernel /home/qlad/cortex-sigma/build/ch16-tiUv59/shell/kernel.elf \
+	-m 128M -smp 3 -nographic -global virtio-mmio.force-legacy=false -drive if=none,id=cortex-disk,format=raw,cache=writethrough,file="/home/qlad/cortex-sigma/build/ch16-tiUv59/shell/interactive.img" -device virtio-blk-device,drive=cortex-disk
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[shell] CortexFS ready
+cortex> ls
+readme.txt
+hello.elf
+bad.elf
+private.txt
+cortex> cat readme.txt
+file from CortexFS
+cortex> run hello.elf
+[shell] loaded from disk: hello.elf
+[disk-app] data and bss OK
+[shell] exit=0x07
+cortex> run hello.elf
+[shell] loaded from disk: hello.elf
+[disk-app] data and bss OK
+[shell] exit=0x07
+cortex> cat private.txt
+permission denied
+cortex> run bad.elf
+invalid ELF
+cortex> quit
+[shell] stopped
