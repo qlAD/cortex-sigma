@@ -1,0 +1,13 @@
+make: Entering directory '/home/qlad/cortex-sigma/source'
+qemu-system-riscv64 -machine virt -cpu rv64,sstc=true -bios none -kernel ../build/ch06/kernel.elf \
+	-m 128M -smp 1 -nographic
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[user] entering U-mode
+[user] hello; ABI v0 self-test passed
+[user] exit status=0x00
+QEMU: Terminated
+make: Leaving directory '/home/qlad/cortex-sigma/source'

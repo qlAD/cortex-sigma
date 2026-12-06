@@ -7,13 +7,14 @@ GDB_PORT ?= 1234
 QEMU_CPU ?= rv64,sstc=true
 
 CC := $(CROSS_COMPILE)gcc
+OBJCOPY := $(CROSS_COMPILE)objcopy
 BUILD := ../build
 KERNEL := $(BUILD)/kernel.elf
 OBJECTS := $(BUILD)/entry.o $(BUILD)/mstart.o $(BUILD)/main.o \
     $(BUILD)/uart.o $(BUILD)/panic.o $(BUILD)/trap_entry.o $(BUILD)/trap.o \
-    $(BUILD)/page.o $(BUILD)/vm.o
+    $(BUILD)/page.o $(BUILD)/vm.o $(BUILD)/user.o $(BUILD)/user_image.o
 
-ARCH_FLAGS := -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax
+ARCH_FLAGS := -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax
 CFLAGS := -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie \
     -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0
 LDFLAGS := -nostdlib -static -no-pie -Wl,--build-id=none,--no-relax -T linker.ld
@@ -33,7 +34,7 @@ $(BUILD)/mstart.o: boot/mstart.S | $(BUILD)
 	$(CC) $(ARCH_FLAGS) -g -c $< -o $@
 
 $(BUILD)/main.o: kernel/main.c kernel/boot.h kernel/panic.h drivers/uart.h kernel/trap.h \
-                 mm/page.h mm/vm.h | $(BUILD)
+                 mm/page.h mm/vm.h kernel/user.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) \
 		-DCORTEX_PANIC_TEST=$(PANIC_TEST) \
 		-DCORTEX_VM_FAULT_TEST=$(VM_FAULT_TEST) \
@@ -48,13 +49,30 @@ $(BUILD)/uart.o: drivers/uart.c drivers/uart.h | $(BUILD)
 $(BUILD)/trap_entry.o: kernel/trap_entry.S | $(BUILD)
 	$(CC) $(ARCH_FLAGS) -g -c $< -o $@
 
-$(BUILD)/trap.o: kernel/trap.c kernel/trap.h kernel/panic.h drivers/uart.h | $(BUILD)
+$(BUILD)/trap.o: kernel/trap.c kernel/trap.h kernel/panic.h drivers/uart.h kernel/user.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/page.o: mm/page.c mm/page.h kernel/panic.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/vm.o: mm/vm.c mm/vm.h mm/page.h kernel/panic.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/hello.o: user/hello.S abi/syscall.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) -g -c $< -o $@
+
+$(BUILD)/user.elf: $(BUILD)/hello.o user/user.ld
+	$(CC) $(ARCH_FLAGS) -nostdlib -static -no-pie \
+	-Wl,--build-id=none,--no-relax -T user/user.ld $< -o $@
+
+$(BUILD)/user.bin: $(BUILD)/user.elf
+	$(OBJCOPY) -O binary --only-section=.text $< $@
+
+$(BUILD)/user_image.o: kernel/user_image.S $(BUILD)/user.bin
+	$(CC) $(ARCH_FLAGS) -DUSER_IMAGE='"$(BUILD)/user.bin"' -c $< -o $@
+
+$(BUILD)/user.o: kernel/user.c kernel/user.h kernel/trap.h kernel/panic.h \
+	abi/syscall.h drivers/uart.h mm/page.h mm/vm.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(KERNEL): $(OBJECTS) linker.ld

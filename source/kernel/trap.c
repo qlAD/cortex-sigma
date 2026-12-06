@@ -1,8 +1,10 @@
 #include "trap.h"
 #include "panic.h"
 #include "../drivers/uart.h"
+#include "user.h"
 
 enum {
+    CAUSE_U_ECALL  = 8,
     CAUSE_S_ECALL = 9,
     CAUSE_S_TIMER = 5,
     SSTATUS_SIE = 1u << 1,
@@ -34,6 +36,7 @@ static void arm_timer(unsigned long now)
 
 void trap_init(void)
 {
+    __asm__ volatile ("csrw sscratch, zero" ::: "memory");
     __asm__ volatile ("csrw stvec, %0" :: "r"(s_trap_entry) : "memory");
 }
 
@@ -68,13 +71,19 @@ static void print_csr(const char *name, unsigned long value)
     uart_puts("\n");
 }
 
-void s_trap_dispatch(void)
+void s_trap_dispatch(struct trap_frame *frame)
 {
     unsigned long cause;
     unsigned long pc;
     unsigned long value;
     __asm__ volatile ("csrr %0, scause" : "=r"(cause));
     __asm__ volatile ("csrr %0, sepc" : "=r"(pc));
+    
+    if (cause == CAUSE_U_ECALL && frame->from_user != 0) {
+        __asm__ volatile ("csrw sepc, %0" :: "r"(pc + 4) : "memory");
+        user_syscall(frame);
+        return;
+    }
 
     if (cause == CAUSE_S_ECALL) {
         ++ecall_count;
