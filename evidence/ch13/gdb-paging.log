@@ -1,0 +1,43 @@
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0x80002c52: file mm/swap.c, line 63.
+
+Thread 1 hit Breakpoint 1, swap_write (slot=slot@entry=0, page=page@entry=0x8003e000) at mm/swap.c:63
+63	    if (slot >= SWAP_SLOT_COUNT) {
+$1 = 0xd
+$2 = 0x20013000
+$3 = 0
+0x8003e000:	0x0000000100000001	0x0000000100000002
+$4 = 0x2000f897
+Hardware assisted breakpoint 2 at 0x80000806: file mm/page.c, line 58.
+
+Thread 1 hit Breakpoint 2, page_free (page=0x8003e000) at mm/page.c:58
+58	    unsigned long address = (unsigned long)page;
+$5 = 0x0
+
+Thread 1 hit Breakpoint 1, swap_write (slot=slot@entry=1, page=page@entry=0x80040000) at mm/swap.c:63
+63	    if (slot >= SWAP_SLOT_COUNT) {
+$6 = 0x20014000
+$7 = 1
+0x80040000:	0x0000000300000001	0x0000000300000002
+$8 = 0x2000fc97
+Hardware assisted breakpoint 3 at 0x80002c34: file mm/swap.c, line 55.
+
+Thread 1 hit Breakpoint 3, swap_read (slot=slot@entry=0, page=page@entry=0x8003e000) at mm/swap.c:55
+55	    if (slot >= SWAP_SLOT_COUNT) {
+$9 = 0x20010000
+$10 = 0
+0x8003e000:	0x0000000000000000	0x0000000000000000
+0x00000000800011a0 in vm_pager_fault (root=<optimized out>, pager=0x8000b074 <shared_space+12>, addr=<optimized out>) at mm/vm.c:293
+293	    if (backing != 0 && swap_read(backing - 1, frame) != 0) {
+Value returned is $11 = 0
+0x8003e000:	0x0000000100000001	0x0000000100000002
+0x000000008000061e in s_trap_dispatch (frame=<optimized out>) at kernel/trap.c:142
+142	        if (user_page_fault(value)) {
+Value returned is $12 = 1
+$13 = 0x2000f8d7
+Hardware assisted breakpoint 4 at 0x20000104
+
+Thread 1 hit Breakpoint 4, 0x0000000020000104 in ?? ()
+$14 = 0x20000104
+$15 = 0x20000104
+[Inferior 1 (process 1) detached]
