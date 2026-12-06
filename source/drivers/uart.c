@@ -49,3 +49,11 @@ void uart_puts(const char *text)
         uart_putc(*text++);
     }
 }
+
+int uart_getc(void)
+{
+    if ((uart0[UART_LSR] & 1u) == 0) {
+        return -1;
+    }
+    return uart0[UART_THR];
+}

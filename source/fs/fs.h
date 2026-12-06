@@ -38,4 +38,6 @@ int fs_read(const char *name, uint32_t uid, uint32_t offset, void *dest, uint32_
 /* Replace the entire file, returning FS_OK or an error. */
 int fs_write(const char *name, uint32_t uid, const void *src, uint32_t len);
 
+int fs_next_name(unsigned int *cursor, char name[FS_NAME_MAX + 1]);
+
 #endif

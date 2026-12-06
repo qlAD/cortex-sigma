@@ -4,6 +4,7 @@ CPUS ?= 3
 PANIC_TEST ?= 0
 VM_FAULT_TEST ?= 0
 FS_DEMO ?= 1
+SHELL_DEMO ?= 0
 FILE_DEMO ?= $(FS_DEMO)
 PAGING_DEMO ?= 1
 PAGING_FAULT_TEST ?= 0
@@ -22,7 +23,7 @@ OBJECTS := $(BUILD)/entry.o $(BUILD)/mstart.o $(BUILD)/main.o \
     $(BUILD)/uart.o $(BUILD)/panic.o $(BUILD)/trap_entry.o $(BUILD)/trap.o \
     $(BUILD)/page.o $(BUILD)/vm.o $(BUILD)/user.o $(BUILD)/user_image.o \
     $(BUILD)/smp.o $(BUILD)/sync.o $(BUILD)/virtio_blk.o $(BUILD)/swap.o $(BUILD)/disk_test.o \
-    $(BUILD)/fs.o $(BUILD)/fs_test.o $(BUILD)/file_syscall.o
+    $(BUILD)/fs.o $(BUILD)/fs_test.o $(BUILD)/file_syscall.o $(BUILD)/shell.o $(BUILD)/elf_load.o
 USER_OBJECTS := $(BUILD)/hello.o
 ifneq ($(PAGING_DEMO),0)
 USER_OBJECTS += $(BUILD)/paging.o
@@ -55,11 +56,11 @@ $(BUILD)/mstart.o: boot/mstart.S | $(BUILD)
 
 $(BUILD)/main.o: kernel/main.c kernel/boot.h kernel/panic.h drivers/uart.h kernel/trap.h \
                  mm/page.h mm/vm.h kernel/user.h kernel/smp.h drivers/virtio_blk.h \
-                 kernel/disk_test.h kernel/fs_test.h | $(BUILD)
+                 kernel/disk_test.h kernel/fs_test.h kernel/shell.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) \
 		-DCORTEX_PANIC_TEST=$(PANIC_TEST) \
 		-DCORTEX_VM_FAULT_TEST=$(VM_FAULT_TEST) \
-		-DCORTEX_FS_DEMO=$(FS_DEMO) \
+		-DCORTEX_FS_DEMO=$(FS_DEMO) -DCORTEX_SHELL_DEMO=$(SHELL_DEMO) \
 		-c $< -o $@
 
 $(BUILD)/panic.o: kernel/panic.c kernel/panic.h drivers/uart.h | $(BUILD)
@@ -71,7 +72,7 @@ $(BUILD)/uart.o: drivers/uart.c drivers/uart.h | $(BUILD)
 $(BUILD)/trap_entry.o: kernel/trap_entry.S | $(BUILD)
 	$(CC) $(ARCH_FLAGS) -g -c $< -o $@
 
-$(BUILD)/trap.o: kernel/trap.c kernel/trap.h kernel/panic.h drivers/uart.h kernel/user.h | $(BUILD)
+$(BUILD)/trap.o: kernel/trap.c kernel/trap.h kernel/panic.h drivers/uart.h kernel/user.h kernel/shell.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/page.o: mm/page.c mm/page.h kernel/panic.h | $(BUILD)
@@ -142,3 +143,21 @@ qemu: $(KERNEL) disk
 qemu-gdb: $(KERNEL) disk
 	$(QEMU) -machine virt -cpu $(QEMU_CPU) -bios none -kernel $(KERNEL) \
 		-m 128M -smp $(CPUS) -nographic $(QEMU_DISK) -S -gdb tcp:127.0.0.1:$(GDB_PORT)
+
+.PHONY: shell-app
+shell-app: $(BUILD)/shell-app.elf
+
+$(BUILD)/disk_app.o: user/disk_app.S abi/syscall.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) -c $< -o $@
+
+$(BUILD)/shell-app.elf: $(BUILD)/disk_app.o user/disk_app.ld
+	$(CC) $(ARCH_FLAGS) -nostdlib -static -no-pie \
+		-Wl,--build-id=none,--no-relax -T user/disk_app.ld $< -o $@
+
+$(BUILD)/shell.o: kernel/shell.c kernel/shell.h kernel/elf_load.h kernel/panic.h \
+                   kernel/trap.h abi/syscall.h drivers/uart.h fs/fs.h mm/vm.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/elf_load.o: kernel/elf_load.c kernel/elf_load.h fs/fs.h \
+                      mm/page.h mm/vm.h abi/user_layout.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@

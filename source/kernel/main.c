@@ -2,6 +2,7 @@
 #include "panic.h"
 #include "../drivers/uart.h"
 #include "trap.h"
+#include "shell.h"
 #include "smp.h"
 #include "../mm/page.h"
 #include "../mm/vm.h"
@@ -47,6 +48,10 @@ _Noreturn void s_main(void)
 #endif
 
     virtio_blk_init();
+#if CORTEX_SHELL_DEMO
+    smp_start();
+    shell_run();
+#else
 #if CORTEX_FS_DEMO
     fs_self_test();
 #else
@@ -54,4 +59,5 @@ _Noreturn void s_main(void)
 #endif
     smp_start();
     user_run();
+#endif
 }

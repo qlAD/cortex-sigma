@@ -1,4 +1,5 @@
 #include "trap.h"
+#include "shell.h"
 #include "panic.h"
 #include "../drivers/uart.h"
 #include "user.h"
@@ -97,6 +98,12 @@ void s_trap_dispatch(struct trap_frame *frame)
     __asm__ volatile ("csrr %0, scause" : "=r"(cause));
     __asm__ volatile ("csrr %0, sepc" : "=r"(pc));
     
+    if (frame->from_user != 0 && shell_user_active()) {
+        unsigned long resume_pc = shell_user_trap(frame, cause, pc);
+        __asm__ volatile ("csrw sepc, %0" :: "r"(resume_pc) : "memory");
+        return;
+    }
+
     if (cause == CAUSE_U_ECALL && frame->from_user != 0) {
         unsigned long resume_pc = user_syscall(frame, pc + 4);
         __asm__ volatile ("csrw sepc, %0" :: "r"(resume_pc) : "memory");

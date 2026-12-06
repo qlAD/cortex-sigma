@@ -372,3 +372,19 @@ int fs_write(const char *name, uint32_t uid, const void *src, uint32_t len)
     }
     return FS_OK;
 }
+
+int fs_next_name(unsigned int *cursor, char name[FS_NAME_MAX + 1])
+{
+    if (!mounted || cursor == 0 || name == 0) {
+        return FS_ERR_INVALID;
+    }
+    while (*cursor < INODE_COUNT) {
+        const struct fs_dirent *entry = &root[(*cursor)++];
+        if (entry->inode_no != 0) {
+            copy_bytes((uint8_t *)name, (const uint8_t *)entry->name,
+                       FS_NAME_MAX + 1);
+            return 1;
+        }
+    }
+    return 0;
+}
