@@ -1,0 +1,90 @@
+=== first boot: format and write two files ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[fs] formatted blank CortexFS v1
+[fs] created notes.bin (uid=1000 mode=0600)
+[fs] created public.txt (uid=1000 mode=0644)
+[fs] both inode owners, modes and sizes verified
+[fs] visitor denied private read and both writes
+[fs] owner read private payload; visitor read public text
+[fs] EOF, cross-block read and invalid requests passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[thread] exit A status=0x00 refs=1
+[user] B woke with ownership and read 42
+[thread] exit B status=0x00 refs=0
+[thread] shared address space reclaimed
+QEMU: Terminated
+[host] superblock, directory, inodes and both payloads match exactly
+[host] scratch and swap guards unchanged
+=== reboot: same raw image ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[fs] mounted existing CortexFS v1
+[fs] both inode owners, modes and sizes verified
+[fs] visitor denied private read and both writes
+[fs] owner read private payload; visitor read public text
+[fs] EOF, cross-block read and invalid requests passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[thread] exit A status=0x00 refs=1
+[user] B woke with ownership and read 42
+[thread] exit B status=0x00 refs=0
+[thread] shared address space reclaimed
+QEMU: Terminated
+[host] reboot left the entire image unchanged
+=== foreign superblock ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[panic] assertion failed: mount_result != FS_ERR_CORRUPT && "unrecognized or corrupt CortexFS metadata" at kernel/fs_test.c:20
+QEMU: Terminated
+[host] rejected image is byte-for-byte unchanged
+=== blank superblock, nonblank tables ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[panic] assertion failed: mount_result != FS_ERR_CORRUPT && "unrecognized or corrupt CortexFS metadata" at kernel/fs_test.c:20
+QEMU: Terminated
+[host] rejected image is byte-for-byte unchanged
+=== inode extent redirected to swap ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[panic] assertion failed: mount_result != FS_ERR_CORRUPT && "unrecognized or corrupt CortexFS metadata" at kernel/fs_test.c:20
+QEMU: Terminated
+[host] rejected image is byte-for-byte unchanged
+=== duplicate directory name ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[panic] assertion failed: mount_result != FS_ERR_CORRUPT && "unrecognized or corrupt CortexFS metadata" at kernel/fs_test.c:20
+QEMU: Terminated
+[host] rejected image is byte-for-byte unchanged
+[host] ch12 filesystem regression passed
