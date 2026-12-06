@@ -80,8 +80,8 @@ void s_trap_dispatch(struct trap_frame *frame)
     __asm__ volatile ("csrr %0, sepc" : "=r"(pc));
     
     if (cause == CAUSE_U_ECALL && frame->from_user != 0) {
-        __asm__ volatile ("csrw sepc, %0" :: "r"(pc + 4) : "memory");
-        user_syscall(frame);
+        unsigned long resume_pc = user_syscall(frame, pc + 4);
+        __asm__ volatile ("csrw sepc, %0" :: "r"(resume_pc) : "memory");
         return;
     }
 
