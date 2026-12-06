@@ -1,19 +1,21 @@
 CROSS_COMPILE ?= riscv64-linux-gnu-
 QEMU ?= qemu-system-riscv64
 CPUS ?= 1
+PANIC_TEST ?= 0
+GDB_PORT ?= 1234
 
 CC := $(CROSS_COMPILE)gcc
 BUILD := ../build
 KERNEL := $(BUILD)/kernel.elf
 OBJECTS := $(BUILD)/entry.o $(BUILD)/mstart.o $(BUILD)/main.o \
-	$(BUILD)/uart.o
+	$(BUILD)/uart.o $(BUILD)/panic.o
 
 ARCH_FLAGS := -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax
 CFLAGS := -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie \
 	-fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0
 LDFLAGS := -nostdlib -static -no-pie -Wl,--build-id=none,--no-relax -T linker.ld
 
-.PHONY: all qemu
+.PHONY: all qemu qemu-gdb
 .DELETE_ON_ERROR:
 
 all: $(KERNEL)
@@ -27,7 +29,10 @@ $(BUILD)/entry.o: boot/entry.S | $(BUILD)
 $(BUILD)/mstart.o: boot/mstart.S | $(BUILD)
 	$(CC) $(ARCH_FLAGS) -g -c $< -o $@
 
-$(BUILD)/main.o: kernel/main.c kernel/boot.h drivers/uart.h | $(BUILD)
+$(BUILD)/main.o: kernel/main.c kernel/boot.h kernel/panic.h drivers/uart.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_PANIC_TEST=$(PANIC_TEST) -c $< -o $@
+
+$(BUILD)/panic.o: kernel/panic.c kernel/panic.h drivers/uart.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/uart.o: drivers/uart.c drivers/uart.h | $(BUILD)
@@ -39,3 +44,7 @@ $(KERNEL): $(OBJECTS) linker.ld
 qemu: $(KERNEL)
 	$(QEMU) -machine virt -bios none -kernel $(KERNEL) \
 		-m 128M -smp $(CPUS) -nographic
+
+qemu-gdb: $(KERNEL)
+	$(QEMU) -machine virt -bios none -kernel $(KERNEL) \
+		-m 128M -smp $(CPUS) -nographic -S -gdb tcp:127.0.0.1:$(GDB_PORT)
