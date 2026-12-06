@@ -1,0 +1,16 @@
+make: Entering directory '/home/qlad/cortex-sigma/source'
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -nostdlib -static -no-pie -Wl,--build-id=none,--no-relax -T linker.ld ../build/ch05-fault/entry.o ../build/ch05-fault/mstart.o ../build/ch05-fault/main.o ../build/ch05-fault/uart.o ../build/ch05-fault/panic.o ../build/ch05-fault/trap_entry.o ../build/ch05-fault/trap.o ../build/ch05-fault/page.o ../build/ch05-fault/vm.o -o ../build/ch05-fault/kernel.elf
+qemu-system-riscv64 -machine virt -cpu rv64,sstc=true -bios none -kernel ../build/ch05-fault/kernel.elf \
+	-m 128M -smp 1 -nographic
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[vm] probing unmapped address 0
+[trap] scause=0x000000000000000d
+[trap] sepc=0x00000000800001be
+[trap] stval=0x0000000000000000
+[panic] assertion failed: unexpected S-mode trap at kernel/trap.c:104
+QEMU: Terminated
+make: Leaving directory '/home/qlad/cortex-sigma/source'

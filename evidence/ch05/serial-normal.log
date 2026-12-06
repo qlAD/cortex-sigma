@@ -1,0 +1,12 @@
+make: Entering directory '/home/qlad/cortex-sigma/source'
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -nostdlib -static -no-pie -Wl,--build-id=none,--no-relax -T linker.ld ../build/ch05/entry.o ../build/ch05/mstart.o ../build/ch05/main.o ../build/ch05/uart.o ../build/ch05/panic.o ../build/ch05/trap_entry.o ../build/ch05/trap.o ../build/ch05/page.o ../build/ch05/vm.o -o ../build/ch05/kernel.elf
+qemu-system-riscv64 -machine virt -cpu rv64,sstc=true -bios none -kernel ../build/ch05/kernel.elf \
+	-m 128M -smp 1 -nographic
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[boot] assertions passed; entering idle
+QEMU: Terminated
+make: Leaving directory '/home/qlad/cortex-sigma/source'

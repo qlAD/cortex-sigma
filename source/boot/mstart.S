@@ -11,7 +11,7 @@
 m_start:
     csrw    satp, zero
 
-    li      t0, (1 << 9)
+    li      t0, ((1 << 9) | (1 << 12) | (1 << 13) | (1 << 15))
     csrw    medeleg, t0
 
     li      t0, (1 << 5)

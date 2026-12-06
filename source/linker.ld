@@ -19,6 +19,7 @@ SECTIONS {
     } :text
 
     . = ALIGN(0x1000);
+    __kernel_rw_start = .;
 
     .data : {
         *(.data .data.* .sdata .sdata.*)
@@ -36,4 +37,6 @@ SECTIONS {
         . += 4096;
         __stack_top = .;
     } :data
+
+    __kernel_end = ALIGN(0x1000);
 }

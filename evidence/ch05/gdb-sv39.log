@@ -1,0 +1,16 @@
+Remote debugging using 127.0.0.1:1234
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0x800008a2: file mm/vm.c, line 32.
+Continuing.
+
+Breakpoint 1, vm_init () at mm/vm.c:32
+32	    unsigned long *table = page_alloc();
+$1 = 0x0
+Run till exit from #0  vm_init () at mm/vm.c:32
+s_main () at kernel/main.c:36
+36	    uart_puts("[vm] Sv39 enabled; alias read/write passed\n");
+$2 = 0x8000000000080009
+0x40000000:	0x434f5254
+Detaching from program: /home/qlad/cortex-sigma/build/ch05/kernel.elf, process 1
+Ending remote debugging.
+[Inferior 1 (process 1) detached]
