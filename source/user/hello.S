@@ -5,41 +5,60 @@
     .globl _user_start
     .type _user_start, @function
 _user_start:
-    addi    s0, a0, 'A'
     li      s2, USER_SHARED_VA
     beqz    a0, .Lthread_a
 
-    li      t1, 1
-.Lb_wait_1:
-    ld      t0, 0(s2)
-    bne     t0, t1, .Lb_wait_1
-    li      s1, '1'
-    jal     ra, .Lprint
-    li      t0, 2
-    sd      t0, 0(s2)
+.Lwait_armed:
+    ld      t0, USER_MUTEX_ARMED_OFFSET(s2)
+    beqz    t0, .Lwait_armed
 
-    li      t1, 3
-.Lb_wait_3:
-    ld      t0, 0(s2)
-    bne     t0, t1, .Lb_wait_3
-    li      s1, '2'
-    jal     ra, .Lprint
-    j       .Lsuccess
+    li      a7, ABI_SYS_MUTEX_UNLOCK
+    ecall
+    li      t0, -ABI_EPERM
+    bne     a0, t0, .Lfailed
+
+    li      a7, ABI_SYS_MUTEX_LOCK
+    ecall
+    bnez    a0, .Lfailed
+    ld      t0, USER_MUTEX_VALUE_OFFSET(s2)
+    li      t1, 42
+    bne     t0, t1, .Lfailed
+
+    li      a7, ABI_SYS_MUTEX_UNLOCK
+    ecall
+    bnez    a0, .Lfailed
+
+    lla     s0, .Lobserved
+.Lprint:
+    lbu     a0, 0(s0)
+    beqz    a0, .Lsuccess
+    li      a7, ABI_SYS_PUTCHAR
+    ecall
+    bnez    a0, .Lfailed
+    addi    s0, s0, 1
+    j       .Lprint
 
 .Lthread_a:
-    li      s1, '1'
-    jal     ra, .Lprint
-    li      t0, 1
-    sd      t0, 0(s2)
+    li      a7, ABI_SYS_MUTEX_LOCK
+    ecall
+    bnez    a0, .Lfailed
 
-    li      t1, 2
-.La_wait_2:
-    ld      t0, 0(s2)
-    bne     t0, t1, .La_wait_2
-    li      s1, '2'
-    jal     ra, .Lprint
-    li      t0, 3
-    sd      t0, 0(s2)
+    li      a7, ABI_SYS_MUTEX_LOCK
+    ecall
+    li      t0, -ABI_EDEADLK
+    bne     a0, t0, .Lfailed
+
+    li      t0, 1
+    sd      t0, USER_MUTEX_ARMED_OFFSET(s2)
+.Lwait_blocked:
+    ld      t0, USER_MUTEX_WAITING_OFFSET(s2)
+    beqz    t0, .Lwait_blocked
+
+    li      t0, 42
+    sd      t0, USER_MUTEX_VALUE_OFFSET(s2)
+    li      a7, ABI_SYS_MUTEX_UNLOCK
+    ecall
+    bnez    a0, .Lfailed
 
 .Lsuccess:
     li      a0, 0
@@ -51,19 +70,8 @@ _user_start:
     ecall
 .Lhang:
     j       .Lhang
-
-.Lprint:
-    mv      a0, s0
-    li      a7, ABI_SYS_PUTCHAR
-    ecall
-    bnez    a0, .Lfailed
-    mv      a0, s1
-    li      a7, ABI_SYS_PUTCHAR
-    ecall
-    bnez    a0, .Lfailed
-    li      a0, 10
-    li      a7, ABI_SYS_PUTCHAR
-    ecall
-    bnez    a0, .Lfailed
-    ret
     .size _user_start, . - _user_start
+
+    .section .rodata.user, "a", @progbits
+.Lobserved:
+    .asciz  "[user] B woke with ownership and read 42\n"

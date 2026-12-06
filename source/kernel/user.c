@@ -7,7 +7,7 @@
 #include "../mm/vm.h"
 
 enum { THREAD_COUNT = 2 };
-enum thread_state { READY, RUNNING, EXITED };
+enum thread_state { READY, RUNNING, BLOCKED, EXITED };
 
 struct address_space {
     unsigned long *root;
@@ -26,6 +26,9 @@ struct thread {
 static struct address_space shared_space;
 static struct thread threads[THREAD_COUNT];
 static struct thread *current;
+static struct thread *mutex_owner;
+static struct thread *mutex_waiter;
+static volatile unsigned long *mutex_demo_waiting;
 
 extern const unsigned char user_image_start[];
 extern const unsigned char user_image_end[];
@@ -48,6 +51,8 @@ static void space_init(struct address_space *space)
     space->root = vm_space_create();
     vm_space_map_user(space->root, USER_TEXT_VA, code, 1);
     vm_space_map_user(space->root, USER_SHARED_VA, data, 0);
+    mutex_demo_waiting = (volatile unsigned long *)
+                         ((unsigned char *)data + USER_MUTEX_WAITING_OFFSET);
 }
 
 static void thread_init(struct thread *thread, struct address_space *space,
@@ -129,11 +134,80 @@ unsigned long user_preempt(struct trap_frame *frame, unsigned long pc)
     return resume(frame, pick_next());
 }
 
+static unsigned long mutex_lock(struct trap_frame *frame, unsigned long next_pc)
+{
+    if (mutex_owner == 0) {
+        mutex_owner = current;
+        frame->a[0] = 0;
+        uart_puts("[mutex] acquired ");
+        uart_putc((char)('A' + current->id));
+        uart_puts("\n");
+        return next_pc;
+    }
+
+    if (mutex_owner == current) {
+        frame->a[0] = (unsigned long)-ABI_EDEADLK;
+        return next_pc;
+    }
+
+    KASSERT(mutex_waiter == 0);
+    frame->a[0] = 0;
+    copy_frame(&current->frame, frame);
+    current->pc = next_pc;
+    current->state = BLOCKED;
+    mutex_waiter = current;
+    *mutex_demo_waiting = 1;
+
+    uart_puts("[mutex] blocked ");
+    uart_putc((char)('A' + current->id));
+    uart_puts("\n");
+    return resume(frame, pick_next());
+}
+
+static void mutex_release(void)
+{
+    struct thread *previous = mutex_owner;
+    KASSERT(previous != 0);
+
+    if (mutex_waiter == 0) {
+        mutex_owner = 0;
+        return;
+    }
+
+    struct thread *next = mutex_waiter;
+    KASSERT(next->state == BLOCKED);
+    mutex_owner = next;
+    mutex_waiter = 0;
+    next->state = READY;
+
+    uart_puts("[mutex] handoff ");
+    uart_putc((char)('A' + previous->id));
+    uart_puts(" -> ");
+    uart_putc((char)('A' + next->id));
+    uart_puts("\n");
+}
+
+static unsigned long mutex_unlock(struct trap_frame *frame, unsigned long next_pc)
+{
+    if (mutex_owner != current) {
+        frame->a[0] = (unsigned long)-ABI_EPERM;
+        return next_pc;
+    }
+
+    mutex_release();
+    frame->a[0] = 0;
+    return next_pc;
+}
+
 static unsigned long finish(struct trap_frame *frame, unsigned int status)
 {
     static const char hex[] = "0123456789abcdef";
     struct address_space *space = current->space;
     KASSERT(space != 0);
+    KASSERT(mutex_waiter != current);
+    if (mutex_owner == current) {
+        mutex_release();
+    }
 
     current->state = EXITED;
     vm_space_unmap_stack(space->root, current->stack_va);
@@ -155,6 +229,8 @@ static unsigned long finish(struct trap_frame *frame, unsigned int status)
     }
 
     KASSERT(shared_space.refs == 0 && shared_space.root == 0);
+    KASSERT(mutex_owner == 0 && mutex_waiter == 0);
+    mutex_demo_waiting = 0;
     timer_user_stop();
     uart_puts("[thread] shared address space reclaimed\n");
     for (;;) {
@@ -197,6 +273,12 @@ unsigned long user_syscall(struct trap_frame *frame, unsigned long next_pc)
 
     case ABI_SYS_EXIT:
         return finish(frame, value);
+
+    case ABI_SYS_MUTEX_LOCK:
+        return mutex_lock(frame, next_pc);
+
+    case ABI_SYS_MUTEX_UNLOCK:
+        return mutex_unlock(frame, next_pc);
 
     default:
         frame->a[0] = (unsigned long)-ABI_ENOSYS;

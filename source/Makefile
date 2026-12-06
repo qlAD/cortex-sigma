@@ -12,7 +12,7 @@ BUILD := ../build
 KERNEL := $(BUILD)/kernel.elf
 OBJECTS := $(BUILD)/entry.o $(BUILD)/mstart.o $(BUILD)/main.o \
     $(BUILD)/uart.o $(BUILD)/panic.o $(BUILD)/trap_entry.o $(BUILD)/trap.o \
-    $(BUILD)/page.o $(BUILD)/vm.o $(BUILD)/user.o $(BUILD)/user_image.o $(BUILD)/smp.o
+    $(BUILD)/page.o $(BUILD)/vm.o $(BUILD)/user.o $(BUILD)/user_image.o $(BUILD)/smp.o $(BUILD)/sync.o
 
 ARCH_FLAGS := -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax
 CFLAGS := -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie \
@@ -75,8 +75,11 @@ $(BUILD)/user.o: kernel/user.c kernel/user.h kernel/trap.h kernel/panic.h \
 	abi/syscall.h drivers/uart.h mm/page.h mm/vm.h abi/user_layout.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/smp.o: kernel/smp.c kernel/smp.h kernel/panic.h kernel/trap.h drivers/uart.h | $(BUILD)
+$(BUILD)/smp.o: kernel/smp.c kernel/smp.h kernel/panic.h kernel/trap.h drivers/uart.h kernel/sync.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_BOOT_HARTS=$(CPUS) -c $< -o $@
+
+$(BUILD)/sync.o: kernel/sync.c kernel/sync.h kernel/panic.h drivers/uart.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(KERNEL): $(OBJECTS) linker.ld
 	$(CC) $(ARCH_FLAGS) $(LDFLAGS) $(OBJECTS) -o $@
