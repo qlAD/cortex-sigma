@@ -6,6 +6,8 @@
 #include "../mm/page.h"
 #include "../mm/vm.h"
 #include "user.h"
+#include "../drivers/virtio_blk.h"
+#include "disk_test.h"
 
 volatile unsigned int boot_stage;
 
@@ -43,6 +45,8 @@ _Noreturn void s_main(void)
     panic_at(__FILE__, __LINE__, "unmapped load returned");
 #endif
 
+    virtio_blk_init();
+    disk_self_test();
     smp_start();
     user_run();
 }
