@@ -1,0 +1,10 @@
+make: Entering directory '/home/qlad/cortex-sigma/source'
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -DCORTEX_PANIC_TEST=0 -c kernel/main.c -o ../build/main.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -c kernel/panic.c -o ../build/panic.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -nostdlib -static -no-pie -Wl,--build-id=none,--no-relax -T linker.ld ../build/entry.o ../build/mstart.o ../build/main.o ../build/uart.o ../build/panic.o -o ../build/kernel.elf
+qemu-system-riscv64 -machine virt -bios none -kernel ../build/kernel.elf \
+	-m 128M -smp 1 -nographic
+[boot] Cortex-Sigma reached S-mode
+[boot] assertions passed; entering idle
+QEMU: Terminated
+make: Leaving directory '/home/qlad/cortex-sigma/source'
