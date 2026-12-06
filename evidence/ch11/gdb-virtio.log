@@ -1,0 +1,36 @@
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0x80002110: file kernel/disk_test.c, line 31.
+
+Thread 1 hit Breakpoint 1, disk_self_test () at kernel/disk_test.c:31
+31	    uint64_t sectors = virtio_blk_capacity();
+$1 = 0x10008000
+$2 = 16384
+$3 = 0
+$4 = 0
+Hardware assisted breakpoint 2 at 0x800020ca: file drivers/virtio_blk.c, line 242.
+
+Thread 1 hit Breakpoint 2, virtio_blk_write (sector=sector@entry=12288, count=count@entry=8, src=src@entry=0x80034000) at drivers/virtio_blk.c:242
+242	    return transfer(sector, count, src, 0);
+disk_self_test () at kernel/disk_test.c:55
+55	    fill(buf, PAGE_SIZE, 0xa7);
+Value returned is $5 = 0
+$6 = {type = 1, reserved = 0, sector = 12288}
+$7 = 1
+$8 = 2
+$9 = 2
+$10 = 1
+$11 = 0 '\000'
+Hardware assisted breakpoint 3 at 0x800020be: file drivers/virtio_blk.c, line 237.
+
+Thread 1 hit Breakpoint 3, virtio_blk_read (sector=12288, count=count@entry=8, dest=dest@entry=0x80034000) at drivers/virtio_blk.c:237
+237	    return transfer(sector, count, 0, dest);
+0x000000008000229e in disk_self_test () at kernel/disk_test.c:57
+57	    KASSERT(swap_read(0, buf) == 0 && matches(buf, PAGE_SIZE, 0x13));
+Value returned is $12 = 0
+$13 = {type = 0, reserved = 0, sector = 12288}
+$14 = 3
+$15 = 4
+$16 = 4
+$17 = 4097
+$18 = 0 '\000'
+[Inferior 1 (process 1) detached]
