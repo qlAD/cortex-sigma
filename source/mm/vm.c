@@ -1,5 +1,6 @@
 #include "vm.h"
 #include "page.h"
+#include "../drivers/virtio_blk.h"
 #include "../kernel/panic.h"
 
 #define UART0_PA 0x10000000ul
@@ -73,6 +74,10 @@ void vm_init(void)
         map_page(root, pa, pa, perm);
     }
     map_page(root, UART0_PA, UART0_PA, PTE_R | PTE_W);
+    for (unsigned int i = 0; i < VIRTIO_MMIO_SLOTS; ++i) {
+        unsigned long pa = VIRTIO_MMIO_BASE + i * VIRTIO_MMIO_STRIDE;
+        map_page(root, pa, pa, PTE_R | PTE_W);
+    }
 
     volatile unsigned long *identity = page_alloc();
     KASSERT(identity != 0);
