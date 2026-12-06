@@ -28,6 +28,12 @@ _user_start:
     ecall
     bnez    a0, .Lfailed
 
+#if CORTEX_FILE_DEMO
+    li      a0, 1
+    call    user_file_test
+    bnez    a0, .Lexit
+#endif
+
     lla     s0, .Lobserved
 .Lprint:
     lbu     a0, 0(s0)
@@ -62,6 +68,13 @@ _user_start:
 #if CORTEX_PAGING_DEMO
     call    user_paging_test
     bnez    a0, .Lfailed
+#endif
+#if CORTEX_FILE_DEMO
+    li      a0, 0
+    call    user_file_test
+    bnez    a0, .Lexit
+#endif
+#if CORTEX_PAGING_DEMO
     lla     s0, .Lpaged
     j       .Lprint
 #endif

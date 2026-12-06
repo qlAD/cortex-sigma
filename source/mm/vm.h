@@ -23,6 +23,17 @@ int vm_pager_fault(unsigned long *root, struct vm_pager *pager, unsigned long ad
 /* Clear managed pages and slots after switching away from this root. */
 void vm_pager_destroy(unsigned long *root, struct vm_pager *pager);
 
+enum { VM_COPY_OK = 0, VM_COPY_FAULT = -1, VM_COPY_TOO_LONG = -2 };
+/* The active user root is required. A null pager disallows absent pages. */
+int vm_user_range_ok(unsigned long *root, struct vm_pager *pager,
+                     unsigned long addr, unsigned long len, int write);
+int vm_copyin(unsigned long *root, struct vm_pager *pager, void *dst,
+              unsigned long src, unsigned long len);
+int vm_copyout(unsigned long *root, struct vm_pager *pager, unsigned long dst,
+               const void *src, unsigned long len);
+int vm_copyinstr(unsigned long *root, struct vm_pager *pager, char *dst,
+                 unsigned long src, unsigned long capacity);
+
 unsigned long *vm_space_create(void);
 void vm_space_map_user(unsigned long *root, unsigned long va, void *pa,
                        int executable);
