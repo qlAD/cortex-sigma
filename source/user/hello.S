@@ -59,6 +59,12 @@ _user_start:
     li      a7, ABI_SYS_MUTEX_UNLOCK
     ecall
     bnez    a0, .Lfailed
+#if CORTEX_PAGING_DEMO
+    call    user_paging_test
+    bnez    a0, .Lfailed
+    lla     s0, .Lpaged
+    j       .Lprint
+#endif
 
 .Lsuccess:
     li      a0, 0
@@ -75,3 +81,7 @@ _user_start:
     .section .rodata.user, "a", @progbits
 .Lobserved:
     .asciz  "[user] B woke with ownership and read 42\n"
+#if CORTEX_PAGING_DEMO
+.Lpaged:
+    .asciz  "[user] all anonymous words verified after paging\n"
+#endif

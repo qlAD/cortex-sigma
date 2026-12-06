@@ -4,6 +4,7 @@
 #include "../abi/syscall.h"
 #include "../drivers/uart.h"
 #include "../mm/page.h"
+#include "../mm/swap.h"
 #include "../mm/vm.h"
 
 enum { THREAD_COUNT = 2 };
@@ -12,6 +13,9 @@ enum thread_state { READY, RUNNING, BLOCKED, EXITED };
 struct address_space {
     unsigned long *root;
     unsigned int refs;
+#if CORTEX_PAGING_DEMO
+    struct vm_pager pager;
+#endif
 };
 
 struct thread {
@@ -74,6 +78,42 @@ static void thread_init(struct thread *thread, struct address_space *space,
     ++space->refs;
 }
 
+#if CORTEX_PAGING_DEMO
+static unsigned long user_page_baseline;
+
+static void print_count(const char *label, unsigned int value)
+{
+    char digits[10];
+    unsigned int count = 0;
+    do {
+        digits[count++] = (char)('0' + value % 10);
+        value /= 10;
+    } while (value != 0);
+    uart_puts(label);
+    while (count != 0) {
+        uart_putc(digits[--count]);
+    }
+}
+
+static void report_paging(const struct vm_pager *pager)
+{
+    KASSERT(pager->zero_faults == USER_ANON_PAGES);
+    KASSERT(pager->swap_outs > pager->swap_ins && pager->swap_ins > 0);
+    KASSERT(pager->second_chances > 0 && pager->peak == VM_ANON_RESIDENT_LIMIT);
+    KASSERT(pager->resident == VM_ANON_RESIDENT_LIMIT);
+    KASSERT(swap_slots_used() == pager->swap_outs - pager->swap_ins);
+    KASSERT(swap_slots_used() + pager->resident == USER_ANON_PAGES);
+
+    print_count("[paging] zero=", pager->zero_faults);
+    print_count(" in=", pager->swap_ins);
+    print_count(" out=", pager->swap_outs);
+    print_count(" peak=", pager->peak);
+    print_count(" second-chance=", pager->second_chances);
+    print_count(" access-faults=", pager->access_faults);
+    uart_puts("\n");
+}
+#endif
+
 static unsigned int space_put(struct address_space *space)
 {
     KASSERT(space->root != 0 && space->refs > 0);
@@ -82,12 +122,21 @@ static unsigned int space_put(struct address_space *space)
     if (space->refs == 0) {
         unsigned long *released = space->root;
         vm_activate(0);
+#if CORTEX_PAGING_DEMO
+        report_paging(&space->pager);
+        vm_pager_destroy(released, &space->pager);
+        KASSERT(swap_slots_used() == 0);
+#endif
         vm_space_destroy(released);
         space->root = 0;
 
         void *probe = page_alloc();
         KASSERT(probe == released);
         page_free(probe);
+#if CORTEX_PAGING_DEMO
+        KASSERT(page_allocated_count() == user_page_baseline);
+        uart_puts("[paging] resident=0 slots=0; physical pages returned\n");
+#endif
     }
     return space->refs;
 }
@@ -124,6 +173,20 @@ static unsigned long resume(struct trap_frame *frame, struct thread *next)
     vm_activate(next->space->root);
     copy_frame(frame, &next->frame);
     return next->pc;
+}
+
+int user_page_fault(unsigned long addr)
+{
+#if CORTEX_PAGING_DEMO
+    if (current != 0 && current->state == RUNNING) {
+        struct address_space *space = current->space;
+        KASSERT(space != 0);
+        return vm_pager_fault(space->root, &space->pager, addr);
+    }
+#else
+    (void)addr;
+#endif
+    return 0;
 }
 
 unsigned long user_preempt(struct trap_frame *frame, unsigned long pc)
@@ -240,6 +303,12 @@ static unsigned long finish(struct trap_frame *frame, unsigned int status)
 
 _Noreturn void user_run(void)
 {
+#if CORTEX_PAGING_DEMO
+    user_page_baseline = page_allocated_count();
+    KASSERT(swap_slots_used() == 0);
+    print_count("[paging] anonymous window armed; resident budget=", VM_ANON_RESIDENT_LIMIT);
+    uart_puts("\n");
+#endif
     space_init(&shared_space);
     thread_init(&threads[0], &shared_space, 0, USER_STACK_A_VA);
     thread_init(&threads[1], &shared_space, 1, USER_STACK_B_VA);

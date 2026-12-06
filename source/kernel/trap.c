@@ -6,6 +6,8 @@
 enum {
     CAUSE_U_ECALL  = 8,
     CAUSE_S_ECALL = 9,
+    CAUSE_LOAD_PAGE_FAULT = 13,
+    CAUSE_STORE_PAGE_FAULT = 15,
     CAUSE_S_TIMER = 5,
     SSTATUS_SIE = 1u << 1,
     SIE_STIE = 1u << 5,
@@ -132,6 +134,14 @@ void s_trap_dispatch(struct trap_frame *frame)
             }
         }
         return;
+    }
+
+    if (frame->from_user != 0 &&
+        (cause == CAUSE_LOAD_PAGE_FAULT || cause == CAUSE_STORE_PAGE_FAULT)) {
+        __asm__ volatile ("csrr %0, stval" : "=r"(value));
+        if (user_page_fault(value)) {
+            return; /* Retry the original instruction at sepc. */
+        }
     }
 
     __asm__ volatile ("csrr %0, stval" : "=r"(value));

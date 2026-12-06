@@ -8,6 +8,7 @@
 void page_init(void);
 void *page_alloc(void);
 void page_free(void *page);
+unsigned long page_allocated_count(void);
 void page_self_test(void);
 
 #endif
