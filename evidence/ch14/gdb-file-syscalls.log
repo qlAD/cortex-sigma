@@ -1,0 +1,50 @@
+=== UID taken from the kernel file table ===
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0x8000443a: file kernel/file_syscall.c, line 113.
+
+Thread 1 hit Breakpoint 1, file_syscall (table=0x8000c380 <threads+720>, root=0x8003b000, pager=0x8000c074 <shared_space+12>, number=6, args=args@entry=0x8000fad0) at kernel/file_syscall.c:113
+113	    switch (number) {
+$1 = 1001
+$2 = 1
+$3 = 1000
+0x0000000080001e84 in user_syscall (frame=0x8000fa90, next_pc=536871250) at kernel/user.c:385
+385	        return next_pc;
+Value returned is $4 = -13
+[Inferior 1 (process 1) detached]
+
+=== Guard-page rejection and paging during copyout ===
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0x800015da: file mm/vm.c, line 352.
+
+Thread 1 hit Breakpoint 1, vm_user_range_ok (root=root@entry=0x8003b000, pager=pager@entry=0x8000c074 <shared_space+12>, addr=addr@entry=536891388, len=len@entry=8, write=write@entry=1) at mm/vm.c:352
+352	    KASSERT(root != 0 && root == active_root && root != kernel_root);
+$1 = 0x20004ffc
+$2 = 8
+0x00000000800044b2 in file_read (table=0x8000c1c8 <threads+280>, root=0x8003b000, pager=0x8000c074 <shared_space+12>, fd=3, dst=<optimized out>, len=<optimized out>) at kernel/file_syscall.c:75
+75	    if (!vm_user_range_ok(root, pager, dst, len, 1)) {
+Value returned is $3 = 0
+file_syscall (table=<optimized out>, root=<optimized out>, pager=<optimized out>, number=<optimized out>, args=args@entry=0x8000fad0) at kernel/file_syscall.c:117
+117	        return file_read(table, root, pager, args[0], args[1], args[2]);
+0x0000000080001e84 in user_syscall (frame=0x8000fa90, next_pc=536871854) at kernel/user.c:385
+385	        return next_pc;
+Value returned is $4 = -14
+Hardware assisted breakpoint 2 at 0x800017e4: file mm/vm.c, line 439.
+
+Thread 1 hit Breakpoint 2, vm_copyout (root=0x8003b000, pager=pager@entry=0x8000c074 <shared_space+12>, dst=dst@entry=536940536, src=src@entry=0x8000dbc8 <io_buf>, len=len@entry=32) at mm/vm.c:439
+439	    KASSERT(src != 0 || len == 0);
+$5 = 0x20010ff8
+$6 = 32
+0x8000dbc8 <io_buf>:	0x3c	0x4d	0x5e	0x6f	0x80	0x91	0xa2	0xb3
+Hardware assisted breakpoint 3 at 0x800030dc: file mm/swap.c, line 55.
+
+Thread 1 hit Breakpoint 3, swap_read (slot=slot@entry=1, page=page@entry=0x80040000) at mm/swap.c:55
+55	    if (slot >= SWAP_SLOT_COUNT) {
+$7 = 1
+#0  swap_read (slot=slot@entry=1, page=page@entry=0x80040000) at mm/swap.c:55
+#1  0x00000000800011a0 in vm_pager_fault (root=root@entry=0x8003b000, pager=pager@entry=0x8000c074 <shared_space+12>, addr=addr@entry=536940536) at mm/vm.c:293
+#2  0x0000000080001448 in user_chunk (root=root@entry=0x8003b000, pager=pager@entry=0x8000c074 <shared_space+12>, addr=addr@entry=536940536, write=write@entry=1) at mm/vm.c:387
+#3  0x0000000080001710 in copy_user (root=0x8003b000, pager=0x8000c074 <shared_space+12>, addr=536940536, dst=dst@entry=0x0, src=src@entry=0x8000dbc8 <io_buf> "<M^o\200\221\242\263\304\325\346\367\b\031*;L]n\177\220\241\262\303\324\345\366\a\030):K", len=len@entry=32) at mm/vm.c:411
+#4  0x00000000800017f6 in vm_copyout (root=<optimized out>, pager=pager@entry=0x8000c074 <shared_space+12>, dst=dst@entry=536940536, src=src@entry=0x8000dbc8 <io_buf>, len=len@entry=32) at mm/vm.c:440
+#5  0x0000000080004510 in file_read (table=0x8000c1c8 <threads+280>, root=<optimized out>, pager=<optimized out>, fd=3, dst=<optimized out>, len=<optimized out>) at kernel/file_syscall.c:82
+#6  file_syscall (table=0x8000c1c8 <threads+280>, root=<optimized out>, pager=<optimized out>, number=<optimized out>, args=args@entry=0x8000fad0) at kernel/file_syscall.c:117
+[Inferior 1 (process 1) detached]

@@ -1,13 +1,15 @@
 #include "user.h"
+#include "file_syscall.h"
 #include "trap.h"
 #include "panic.h"
 #include "../abi/syscall.h"
 #include "../drivers/uart.h"
+#include "../fs/fs.h"
 #include "../mm/page.h"
 #include "../mm/swap.h"
 #include "../mm/vm.h"
 
-enum { THREAD_COUNT = 2 };
+enum { THREAD_COUNT = 2, DEMO_OWNER = 1000, DEMO_VISITOR = 1001 };
 enum thread_state { READY, RUNNING, BLOCKED, EXITED };
 
 struct address_space {
@@ -23,6 +25,7 @@ struct thread {
     unsigned long pc;
     unsigned long stack_va;
     struct address_space *space;
+    struct file_table files;
     unsigned int id;
     enum thread_state state;
 };
@@ -73,6 +76,7 @@ static void thread_init(struct thread *thread, struct address_space *space,
     thread->frame.user_sp = stack_va + PAGE_SIZE;
     thread->frame.from_user = 1;
     thread->id = id;
+    thread->files.uid = id == 0 ? DEMO_OWNER : DEMO_VISITOR;
     thread->space = space;
     thread->state = READY;
     ++space->refs;
@@ -273,6 +277,7 @@ static unsigned long finish(struct trap_frame *frame, unsigned int status)
     }
 
     current->state = EXITED;
+    file_close_all(&current->files);
     vm_space_unmap_stack(space->root, current->stack_va);
     current->space = 0;
     unsigned int remaining = space_put(space);
@@ -301,8 +306,25 @@ static unsigned long finish(struct trap_frame *frame, unsigned int status)
     }
 }
 
+#if CORTEX_FILE_DEMO
+static void prepare_file_demo(void)
+{
+    struct fs_info info;
+    int status = fs_stat("roundtrip.bin", &info);
+    if (status == FS_ERR_NOT_FOUND) {
+        KASSERT(fs_create("roundtrip.bin", DEMO_OWNER, 0600) == FS_OK);
+        uart_puts("[abi] created empty roundtrip.bin for the owner\n");
+    } else {
+        KASSERT(status == FS_OK && info.owner == DEMO_OWNER && info.mode == 0600);
+    }
+}
+#endif
+
 _Noreturn void user_run(void)
 {
+#if CORTEX_FILE_DEMO
+    prepare_file_demo();
+#endif
 #if CORTEX_PAGING_DEMO
     user_page_baseline = page_allocated_count();
     KASSERT(swap_slots_used() == 0);
@@ -348,6 +370,20 @@ unsigned long user_syscall(struct trap_frame *frame, unsigned long next_pc)
 
     case ABI_SYS_MUTEX_UNLOCK:
         return mutex_unlock(frame, next_pc);
+
+    case ABI_SYS_OPEN:
+    case ABI_SYS_READ:
+    case ABI_SYS_WRITE:
+    case ABI_SYS_CLOSE: {
+        struct address_space *space = current->space;
+        struct vm_pager *pager = 0;
+#if CORTEX_PAGING_DEMO
+        pager = &space->pager;
+#endif
+        frame->a[0] = (unsigned long)file_syscall(&current->files, space->root, pager,
+                                                 frame->a[7], frame->a);
+        return next_pc;
+    }
 
     default:
         frame->a[0] = (unsigned long)-ABI_ENOSYS;

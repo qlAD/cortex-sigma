@@ -19,6 +19,8 @@ enum {
     FS_ERR_FULL = -7,
 };
 
+enum { FS_ACCESS_READ = 4, FS_ACCESS_WRITE = 2 };
+
 struct fs_info {
     uint32_t inode_no;
     uint32_t size;
@@ -30,6 +32,7 @@ struct fs_info {
 int fs_mount(void);
 int fs_create(const char *name, uint32_t owner, uint16_t mode);
 int fs_stat(const char *name, struct fs_info *info);
+int fs_check_access(const char *name, uint32_t uid, unsigned int access);
 /* Read up to len bytes, returning the actual count (0 at EOF) or an error. */
 int fs_read(const char *name, uint32_t uid, uint32_t offset, void *dest, uint32_t len);
 /* Replace the entire file, returning FS_OK or an error. */

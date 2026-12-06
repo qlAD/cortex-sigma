@@ -6,7 +6,8 @@ SECTIONS {
 
     .text : {
         KEEP(*(.text.user))
-        *(.rodata .rodata.*)
+        *(.text .text.*)
+        *(.rodata .rodata.* .srodata .srodata.*)
     }
 
     ASSERT(ADDR(.text) == _user_start, "user entry must start the image")

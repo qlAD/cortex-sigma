@@ -13,8 +13,6 @@ enum {
     INODE_COUNT = 16,
     FILE_BLOCKS = FS_FILE_MAX / FS_BLOCK_SIZE,
     MODE_MASK = 0777,
-    ACCESS_READ = 4,
-    ACCESS_WRITE = 2,
 };
 
 /* Little-endian on-disk records on RV64; every metadata table is one block. */
@@ -267,6 +265,18 @@ static int can_access(const struct fs_inode *inode, uint32_t uid, unsigned int a
     return (bits & access) == access;
 }
 
+int fs_check_access(const char *name, uint32_t uid, unsigned int access)
+{
+    if (access == 0 || (access & ~(FS_ACCESS_READ | FS_ACCESS_WRITE)) != 0) {
+        return FS_ERR_INVALID;
+    }
+    int slot = lookup(name);
+    if (slot < 0) {
+        return slot;
+    }
+    return can_access(&inodes[slot], uid, access) ? FS_OK : FS_ERR_DENIED;
+}
+
 static unsigned int whole_blocks(uint32_t bytes)
 {
     unsigned int count = bytes / FS_BLOCK_SIZE;
@@ -283,7 +293,7 @@ int fs_read(const char *name, uint32_t uid, uint32_t offset, void *dest, uint32_
         return slot;
     }
     const struct fs_inode *inode = &inodes[slot];
-    if (!can_access(inode, uid, ACCESS_READ)) {
+    if (!can_access(inode, uid, FS_ACCESS_READ)) {
         return FS_ERR_DENIED;
     }
     if (offset >= inode->size) {
@@ -330,7 +340,7 @@ int fs_write(const char *name, uint32_t uid, const void *src, uint32_t len)
         return slot;
     }
     struct fs_inode *inode = &inodes[slot];
-    if (!can_access(inode, uid, ACCESS_WRITE)) {
+    if (!can_access(inode, uid, FS_ACCESS_WRITE)) {
         return FS_ERR_DENIED;
     }
 

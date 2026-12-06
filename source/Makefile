@@ -4,6 +4,7 @@ CPUS ?= 3
 PANIC_TEST ?= 0
 VM_FAULT_TEST ?= 0
 FS_DEMO ?= 1
+FILE_DEMO ?= $(FS_DEMO)
 PAGING_DEMO ?= 1
 PAGING_FAULT_TEST ?= 0
 GDB_PORT ?= 1234
@@ -21,10 +22,13 @@ OBJECTS := $(BUILD)/entry.o $(BUILD)/mstart.o $(BUILD)/main.o \
     $(BUILD)/uart.o $(BUILD)/panic.o $(BUILD)/trap_entry.o $(BUILD)/trap.o \
     $(BUILD)/page.o $(BUILD)/vm.o $(BUILD)/user.o $(BUILD)/user_image.o \
     $(BUILD)/smp.o $(BUILD)/sync.o $(BUILD)/virtio_blk.o $(BUILD)/swap.o $(BUILD)/disk_test.o \
-    $(BUILD)/fs.o $(BUILD)/fs_test.o
+    $(BUILD)/fs.o $(BUILD)/fs_test.o $(BUILD)/file_syscall.o
 USER_OBJECTS := $(BUILD)/hello.o
 ifneq ($(PAGING_DEMO),0)
 USER_OBJECTS += $(BUILD)/paging.o
+endif
+ifneq ($(FILE_DEMO),0)
+USER_OBJECTS += $(BUILD)/file_test.o
 endif
 
 ARCH_FLAGS := -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax
@@ -78,7 +82,10 @@ $(BUILD)/vm.o: mm/vm.c mm/vm.h mm/page.h mm/swap.h kernel/panic.h \
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/hello.o: user/hello.S abi/syscall.h abi/user_layout.h | $(BUILD)
-	$(CC) $(ARCH_FLAGS) -DCORTEX_PAGING_DEMO=$(PAGING_DEMO) -g -c $< -o $@
+	$(CC) $(ARCH_FLAGS) -DCORTEX_PAGING_DEMO=$(PAGING_DEMO) -DCORTEX_FILE_DEMO=$(FILE_DEMO) -g -c $< -o $@
+
+$(BUILD)/file_test.o: user/file_test.c abi/syscall.h abi/user_layout.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_PAGING_DEMO=$(PAGING_DEMO) -c $< -o $@
 
 $(BUILD)/paging.o: user/paging.S abi/user_layout.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) -DCORTEX_PAGING_FAULT_TEST=$(PAGING_FAULT_TEST) -g -c $< -o $@
@@ -93,10 +100,15 @@ $(BUILD)/user.bin: $(BUILD)/user.elf
 $(BUILD)/user_image.o: kernel/user_image.S $(BUILD)/user.bin
 	$(CC) $(ARCH_FLAGS) -DUSER_IMAGE='"$(BUILD)/user.bin"' -c $< -o $@
 
-$(BUILD)/user.o: kernel/user.c kernel/user.h kernel/trap.h kernel/panic.h \
+$(BUILD)/user.o: kernel/user.c kernel/user.h kernel/file_syscall.h kernel/trap.h kernel/panic.h \
 	abi/syscall.h abi/user_layout.h abi/disk_layout.h drivers/uart.h drivers/virtio_blk.h \
-	mm/page.h mm/vm.h mm/swap.h | $(BUILD)
-	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_PAGING_DEMO=$(PAGING_DEMO) -c $< -o $@
+	fs/fs.h mm/page.h mm/vm.h mm/swap.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_PAGING_DEMO=$(PAGING_DEMO) \
+		-DCORTEX_FILE_DEMO=$(FILE_DEMO) -c $< -o $@
+
+$(BUILD)/file_syscall.o: kernel/file_syscall.c kernel/file_syscall.h abi/syscall.h \
+                         fs/fs.h mm/vm.h abi/user_layout.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/smp.o: kernel/smp.c kernel/smp.h kernel/panic.h kernel/trap.h drivers/uart.h kernel/sync.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_BOOT_HARTS=$(CPUS) -c $< -o $@

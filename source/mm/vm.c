@@ -330,3 +330,135 @@ void vm_pager_destroy(unsigned long *root, struct vm_pager *pager)
     }
     KASSERT(pager->resident == 0);
 }
+
+#define USER_VA_TOP (1ul << 38) /* Exclusive end of the lower canonical Sv39 half. */
+
+static unsigned long page_chunk(unsigned long addr, unsigned long remaining)
+{
+    unsigned long left = PAGE_SIZE - (addr & (PAGE_SIZE - 1));
+    return remaining < left ? remaining : left;
+}
+
+static int user_pte_ok(unsigned long entry, int write)
+{
+    unsigned long need = PTE_V | PTE_U | PTE_R | (write ? PTE_W : 0);
+    unsigned long pa = pa_from_pte(entry);
+    return (entry & need) == need && pa >= RAM_BASE && pa < RAM_LIMIT;
+}
+
+int vm_user_range_ok(unsigned long *root, struct vm_pager *pager,
+                     unsigned long addr, unsigned long len, int write)
+{
+    KASSERT(root != 0 && root == active_root && root != kernel_root);
+    if (len == 0) {
+        return 1;
+    }
+    if (addr >= USER_VA_TOP || len > USER_VA_TOP - addr) {
+        return 0;
+    }
+    while (len != 0) {
+        unsigned long *leaf = walk_leaf(root, addr, 0);
+        if (leaf == 0) {
+            return 0;
+        }
+        if ((*leaf & PTE_V) == 0) {
+            /* The pager grants exactly this RW window, even when no PTE is present. */
+            if (pager == 0 || addr < USER_ANON_VA || addr >= USER_ANON_END) {
+                return 0;
+            }
+        } else if (!user_pte_ok(*leaf, write)) {
+            return 0;
+        }
+        unsigned long bytes = page_chunk(addr, len);
+        addr += bytes;
+        len -= bytes;
+    }
+    return 1;
+}
+
+static unsigned char *user_chunk(unsigned long *root, struct vm_pager *pager,
+                                 unsigned long addr, int write)
+{
+    if (addr >= USER_VA_TOP) {
+        return 0;
+    }
+    unsigned long *leaf = walk_leaf(root, addr, 0);
+    if (leaf == 0 || ((*leaf & PTE_V) == 0 &&
+                      (pager == 0 || !vm_pager_fault(root, pager, addr)))) {
+        return 0;
+    }
+    if (!user_pte_ok(*leaf, write)) {
+        return 0;
+    }
+    /* Copy through the kernel alias while accounting for access to the user PTE. */
+    unsigned long bits = PTE_A | (write ? PTE_D : 0);
+    if ((*leaf & bits) != bits) {
+        *leaf |= bits;
+        fence_page(addr & ~(PAGE_SIZE - 1));
+    }
+    return (unsigned char *)(pa_from_pte(*leaf) + (addr & (PAGE_SIZE - 1)));
+}
+
+static int copy_user(unsigned long *root, struct vm_pager *pager, unsigned long addr,
+                     unsigned char *dst, const unsigned char *src, unsigned long len)
+{
+    int write = src != 0;
+    if (!vm_user_range_ok(root, pager, addr, len, write)) {
+        return VM_COPY_FAULT;
+    }
+    for (unsigned long done = 0; done < len;) {
+        unsigned long bytes = page_chunk(addr, len - done);
+        unsigned char *user = user_chunk(root, pager, addr, write);
+        if (user == 0) {
+            return VM_COPY_FAULT;
+        }
+        for (unsigned long i = 0; i < bytes; ++i) {
+            if (write) {
+                user[i] = src[done + i];
+            } else {
+                dst[done + i] = user[i];
+            }
+        }
+        /* A later swap-in may recycle this frame; don't keep its address. */
+        done += bytes;
+        addr += bytes;
+    }
+    return VM_COPY_OK;
+}
+
+int vm_copyin(unsigned long *root, struct vm_pager *pager, void *dst,
+              unsigned long src, unsigned long len)
+{
+    KASSERT(dst != 0 || len == 0);
+    return copy_user(root, pager, src, dst, 0, len);
+}
+
+int vm_copyout(unsigned long *root, struct vm_pager *pager, unsigned long dst,
+               const void *src, unsigned long len)
+{
+    KASSERT(src != 0 || len == 0);
+    return copy_user(root, pager, dst, 0, src, len);
+}
+
+int vm_copyinstr(unsigned long *root, struct vm_pager *pager, char *dst,
+                 unsigned long src, unsigned long capacity)
+{
+    KASSERT(root != 0 && root == active_root && root != kernel_root && dst != 0);
+    for (unsigned long done = 0; done < capacity;) {
+        const unsigned char *user = user_chunk(root, pager, src, 0);
+        if (user == 0) {
+            return VM_COPY_FAULT;
+        }
+        unsigned long bytes = page_chunk(src, capacity - done);
+        for (unsigned long i = 0; i < bytes; ++i) {
+            char ch = (char)user[i];
+            dst[done + i] = ch;
+            if (ch == '\0') {
+                return VM_COPY_OK;
+            }
+        }
+        done += bytes;
+        src += bytes;
+    }
+    return VM_COPY_TOO_LONG;
+}
