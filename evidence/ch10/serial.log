@@ -1,0 +1,20 @@
+make: Entering directory '/home/qlad/cortex-sigma/source'
+qemu-system-riscv64 -machine virt -cpu rv64,sstc=true -bios none -kernel ../build/ch10/kernel.elf \
+	-m 128M -smp 3 -nographic
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[thread] exit A status=0x00 refs=1
+[user] B woke with ownership and read 42
+[thread] exit B status=0x00 refs=0
+[thread] shared address space reclaimed
