@@ -1,4 +1,4 @@
-    .section .text, "ax", @progbits
+.section .text, "ax", @progbits
     .balign 4
     .globl s_trap_entry
     .type s_trap_entry, @function
@@ -6,14 +6,14 @@ s_trap_entry:
     csrrw   sp, sscratch, sp
     bnez    sp, .Lfrom_user
     csrrw   sp, sscratch, sp
-    addi    sp, sp, -144
+    addi    sp, sp, -256
     sd      t0,   8(sp)
     sd      zero, 128(sp)
     sd      zero, 136(sp)
     j       .Lsave
 
 .Lfrom_user:
-    addi    sp, sp, -144
+    addi    sp, sp, -256
     sd      t0,   8(sp)
     csrr    t0, sscratch
     sd      t0, 128(sp)
@@ -38,6 +38,21 @@ s_trap_entry:
     sd      a6, 112(sp)
     sd      a7, 120(sp)
 
+    sd      s0, 144(sp)
+    sd      s1, 152(sp)
+    sd      s2, 160(sp)
+    sd      s3, 168(sp)
+    sd      s4, 176(sp)
+    sd      s5, 184(sp)
+    sd      s6, 192(sp)
+    sd      s7, 200(sp)
+    sd      s8, 208(sp)
+    sd      s9, 216(sp)
+    sd      s10, 224(sp)
+    sd      s11, 232(sp)
+    sd      gp,  240(sp)
+    sd      tp,  248(sp)
+
     mv      a0, sp
     call    s_trap_dispatch
 
@@ -56,19 +71,35 @@ s_trap_entry:
     ld      a5, 104(sp)
     ld      a6, 112(sp)
     ld      a7, 120(sp)
+
+    ld      s0, 144(sp)
+    ld      s1, 152(sp)
+    ld      s2, 160(sp)
+    ld      s3, 168(sp)
+    ld      s4, 176(sp)
+    ld      s5, 184(sp)
+    ld      s6, 192(sp)
+    ld      s7, 200(sp)
+    ld      s8, 208(sp)
+    ld      s9, 216(sp)
+    ld      s10, 224(sp)
+    ld      s11, 232(sp)
+    ld      gp,  240(sp)
+    ld      tp,  248(sp)
+
     ld      t0, 136(sp)
     beqz    t0, .Lreturn_supervisor
 
     ld      t0, 128(sp)
     csrw    sscratch, t0
     ld      t0,   8(sp)
-    addi    sp, sp, 144
+    addi    sp, sp, 256
     csrrw   sp, sscratch, sp
     sret
 
 .Lreturn_supervisor:
     ld      t0,   8(sp)
-    addi    sp, sp, 144
+    addi    sp, sp, 256
     sret
     .size s_trap_entry, . - s_trap_entry
 
@@ -81,8 +112,9 @@ user_enter:
     csrc    sstatus, t0
     csrw    sscratch, sp
     mv      sp, a1
+    mv      a0, a2
 
-    .irp reg, ra,gp,tp,t0,t1,t2,t3,t4,t5,t6,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,a0,a1,a2,a3,a4,a5,a6,a7
+    .irp reg, ra,gp,tp,t0,t1,t2,t3,t4,t5,t6,s0,s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,a1,a2,a3,a4,a5,a6,a7
     li      \reg, 0
     .endr
     sret

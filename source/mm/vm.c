@@ -18,6 +18,7 @@ enum {
 
 extern char __kernel_rw_start[];
 static unsigned long *active_root;
+static unsigned long *kernel_root;
 
 static unsigned long pte_from_pa(unsigned long pa)
 {
@@ -85,6 +86,7 @@ void vm_init(void)
     KASSERT(actual == satp);
 
     active_root = root;
+    kernel_root = root;
 
     volatile unsigned long *alias = (volatile unsigned long *)ALIAS_VA;
     *identity = 0x53563339ul;
@@ -93,13 +95,70 @@ void vm_init(void)
     KASSERT(*identity == 0x434f5254ul);
 }
 
-void vm_map_user_page(unsigned long va, void *pa, int executable)
+static void copy_table(unsigned long *dest, const unsigned long *source)
 {
-    KASSERT(active_root != 0);
-    KASSERT(va >= PAGE_SIZE && va < (1ul << 38));
+    for (unsigned int i = 0; i < 512; ++i) {
+        dest[i] = source[i];
+    }
+}
+
+unsigned long *vm_space_create(void)
+{
+    KASSERT(kernel_root != 0);
+    KASSERT((kernel_root[0] & PTE_V) != 0);
+
+    unsigned long *root = new_table();
+    unsigned long *low = new_table();
+    copy_table(root, kernel_root);
+    copy_table(low, (const unsigned long *)pa_from_pte(kernel_root[0]));
+    root[0] = pte_from_pa((unsigned long)low) | PTE_V;
+    return root;
+}
+
+void vm_space_map_user(unsigned long *root, unsigned long va, void *pa,
+                       int executable)
+{
+    KASSERT(root != 0 && root != kernel_root && root != active_root);
+    KASSERT(va == USER_TEXT_VA || va == USER_STACK_VA);
     KASSERT((unsigned long)pa >= RAM_BASE && (unsigned long)pa < RAM_LIMIT);
 
     unsigned long perm = PTE_U | PTE_R | (executable ? PTE_X : PTE_W);
-    map_page(active_root, va, (unsigned long)pa, perm);
-    __asm__ volatile ("sfence.vma zero, zero" ::: "memory");
+    map_page(root, va, (unsigned long)pa, perm);
+}
+
+void vm_activate(unsigned long *root)
+{
+    if (root == 0) {
+        root = kernel_root;
+    }
+    KASSERT(root != 0);
+
+    unsigned long satp = SATP_SV39 | ((unsigned long)root >> 12);
+    __asm__ volatile ("csrw satp, %0\n\tsfence.vma zero, zero"
+                      :: "r"(satp) : "memory");
+    active_root = root;
+}
+
+void vm_space_destroy(unsigned long *root)
+{
+    KASSERT(root != 0 && root != kernel_root && root != active_root);
+
+    unsigned long *low = (unsigned long *)pa_from_pte(root[0]);
+    unsigned int slot = (USER_TEXT_VA >> 21) & 0x1ffu;
+    KASSERT((low[slot] & PTE_V) != 0);
+    unsigned long *leaves = (unsigned long *)pa_from_pte(low[slot]);
+    unsigned int released = 0;
+
+    for (unsigned int i = 0; i < 512; ++i) {
+        if ((leaves[i] & PTE_V) != 0) {
+            KASSERT((leaves[i] & PTE_U) != 0);
+            page_free((void *)pa_from_pte(leaves[i]));
+            ++released;
+        }
+    }
+
+    KASSERT(released == 2);
+    page_free(leaves);
+    page_free(low);
+    page_free(root);
 }

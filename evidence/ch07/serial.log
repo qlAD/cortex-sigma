@@ -1,0 +1,38 @@
+make: Entering directory '/home/yyy/Desktop/cortex-sigma/source'
+mkdir -p ../build/ch07
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -g -c boot/entry.S -o ../build/ch07/entry.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -g -c boot/mstart.S -o ../build/ch07/mstart.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 \
+	-DCORTEX_PANIC_TEST=0 \
+	-DCORTEX_VM_FAULT_TEST=0 \
+	-c kernel/main.c -o ../build/ch07/main.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -c drivers/uart.c -o ../build/ch07/uart.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -c kernel/panic.c -o ../build/ch07/panic.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -g -c kernel/trap_entry.S -o ../build/ch07/trap_entry.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -c kernel/trap.c -o ../build/ch07/trap.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -c mm/page.c -o ../build/ch07/page.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -c mm/vm.c -o ../build/ch07/vm.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -c kernel/user.c -o ../build/ch07/user.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -g -c user/hello.S -o ../build/ch07/hello.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -nostdlib -static -no-pie \
+-Wl,--build-id=none,--no-relax -T user/user.ld ../build/ch07/hello.o -o ../build/ch07/user.elf
+riscv64-linux-gnu-objcopy -O binary --only-section=.text ../build/ch07/user.elf ../build/ch07/user.bin
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -DUSER_IMAGE='"../build/ch07/user.bin"' -c kernel/user_image.S -o ../build/ch07/user_image.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax -nostdlib -static -no-pie -Wl,--build-id=none,--no-relax -T linker.ld ../build/ch07/entry.o ../build/ch07/mstart.o ../build/ch07/main.o ../build/ch07/uart.o ../build/ch07/panic.o ../build/ch07/trap_entry.o ../build/ch07/trap.o ../build/ch07/page.o ../build/ch07/vm.o ../build/ch07/user.o ../build/ch07/user_image.o -o ../build/ch07/kernel.elf
+qemu-system-riscv64 -machine virt -cpu rv64,sstc=true -bios none -kernel ../build/ch07/kernel.elf \
+	-m 128M -smp 1 -nographic
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[proc] two address spaces ready
+A1
+B1
+A2
+B2
+[proc] exit A status=0x00
+[proc] exit B status=0x00
+[proc] both address spaces reclaimed
+QEMU: Terminated
+make: Leaving directory '/home/yyy/Desktop/cortex-sigma/source'

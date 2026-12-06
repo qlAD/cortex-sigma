@@ -9,12 +9,16 @@ struct trap_frame {
     unsigned long a[8];
     unsigned long user_sp;
     unsigned long from_user;
+
+    unsigned long s[12];
+    unsigned long gp;
+    unsigned long tp;
 };
 
-_Static_assert(offsetof(struct trap_frame, a) == 64, "a0 offset");
-_Static_assert(offsetof(struct trap_frame, user_sp) == 128, "user sp offset");
-_Static_assert(offsetof(struct trap_frame, from_user) == 136, "origin offset");
-_Static_assert(sizeof(struct trap_frame) == 144, "trap frame size");
+_Static_assert(offsetof(struct trap_frame, s) == 144, "s0 offset");
+_Static_assert(offsetof(struct trap_frame, gp) == 240, "gp offset");
+_Static_assert(offsetof(struct trap_frame, tp) == 248, "tp offset");
+_Static_assert(sizeof(struct trap_frame) == 256, "trap frame size");
 
 void trap_init(void);
 void trap_self_test(void);

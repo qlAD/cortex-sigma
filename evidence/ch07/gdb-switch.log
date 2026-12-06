@@ -1,0 +1,20 @@
+Remote debugging using 127.0.0.1:1234
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0x80000500: file kernel/trap.c, line 79.
+Continuing.
+
+Breakpoint 1, s_trap_dispatch (frame=0x80007100) at kernel/trap.c:79
+79	    __asm__ volatile ("csrr %0, scause" : "=r"(cause));
+$1 = 0x8000000000080031
+$2 = 0x20002ff0
+$3 = 0x41
+Continuing.
+
+Breakpoint 1, s_trap_dispatch (frame=0x80007100) at kernel/trap.c:79
+79	    __asm__ volatile ("csrr %0, scause" : "=r"(cause));
+$4 = 0x8000000000080036
+$5 = 0x20002ff0
+$6 = 0x42
+Detaching from program: /home/yyy/Desktop/cortex-sigma/build/ch07/kernel.elf, process 1
+Ending remote debugging.
+[Inferior 1 (process 1) detached]
