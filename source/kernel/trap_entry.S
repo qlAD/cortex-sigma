@@ -119,3 +119,48 @@ user_enter:
     .endr
     sret
     .size user_enter, . - user_enter
+
+    .globl shell_enter
+    .type shell_enter, @function
+shell_enter:
+    addi    sp, sp, -128
+    sd      ra,   0(sp)
+    sd      s0,   8(sp)
+    sd      s1,  16(sp)
+    sd      s2,  24(sp)
+    sd      s3,  32(sp)
+    sd      s4,  40(sp)
+    sd      s5,  48(sp)
+    sd      s6,  56(sp)
+    sd      s7,  64(sp)
+    sd      s8,  72(sp)
+    sd      s9,  80(sp)
+    sd      s10, 88(sp)
+    sd      s11, 96(sp)
+    sd      gp, 104(sp)
+    sd      tp, 112(sp)
+    li      a2, 0
+    tail    user_enter
+    .size shell_enter, . - shell_enter
+
+    .globl shell_user_return
+    .type shell_user_return, @function
+shell_user_return:
+    ld      ra,   0(sp)
+    ld      s0,   8(sp)
+    ld      s1,  16(sp)
+    ld      s2,  24(sp)
+    ld      s3,  32(sp)
+    ld      s4,  40(sp)
+    ld      s5,  48(sp)
+    ld      s6,  56(sp)
+    ld      s7,  64(sp)
+    ld      s8,  72(sp)
+    ld      s9,  80(sp)
+    ld      s10, 88(sp)
+    ld      s11, 96(sp)
+    ld      gp, 104(sp)
+    ld      tp, 112(sp)
+    addi    sp, sp, 128
+    ret
+    .size shell_user_return, . - shell_user_return

@@ -5,4 +5,6 @@ void uart_init(void);
 void uart_putc(char ch);
 void uart_puts(const char *text);
 
+int uart_getc(void);
+
 #endif
