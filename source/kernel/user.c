@@ -6,47 +6,85 @@
 #include "../mm/page.h"
 #include "../mm/vm.h"
 
-enum { PROCESS_COUNT = 2 };
-enum process_state { READY, RUNNING, EXITED };
+enum { THREAD_COUNT = 2 };
+enum thread_state { READY, RUNNING, EXITED };
 
-struct process {
-    struct trap_frame frame;
-    unsigned long pc;
+struct address_space {
     unsigned long *root;
-    unsigned int id;
-    enum process_state state;
+    unsigned int refs;
 };
 
-static struct process processes[PROCESS_COUNT];
-static struct process *current;
+struct thread {
+    struct trap_frame frame;
+    unsigned long pc;
+    unsigned long stack_va;
+    struct address_space *space;
+    unsigned int id;
+    enum thread_state state;
+};
+
+static struct address_space shared_space;
+static struct thread threads[THREAD_COUNT];
+static struct thread *current;
 
 extern const unsigned char user_image_start[];
 extern const unsigned char user_image_end[];
 extern _Noreturn void user_enter(unsigned long entry, unsigned long stack_top,
                                  unsigned long id);
 
-static void setup(struct process *process, unsigned int id)
+static void space_init(struct address_space *space)
 {
     unsigned char *code = page_alloc();
-    void *stack = page_alloc();
+    void *data = page_alloc();
     unsigned long size = (unsigned long)user_image_end -
                          (unsigned long)user_image_start;
-    KASSERT(code != 0 && stack != 0);
+    KASSERT(code != 0 && data != 0);
     KASSERT(size > 0 && size <= PAGE_SIZE);
 
     for (unsigned long i = 0; i < size; ++i) {
         code[i] = user_image_start[i];
     }
 
-    process->root = vm_space_create();
-    vm_space_map_user(process->root, USER_TEXT_VA, code, 1);
-    vm_space_map_user(process->root, USER_STACK_VA, stack, 0);
-    process->pc = USER_TEXT_VA;
-    process->frame.a[0] = id;
-    process->frame.user_sp = USER_STACK_VA + PAGE_SIZE;
-    process->frame.from_user = 1;
-    process->id = id;
-    process->state = READY;
+    space->root = vm_space_create();
+    vm_space_map_user(space->root, USER_TEXT_VA, code, 1);
+    vm_space_map_user(space->root, USER_SHARED_VA, data, 0);
+}
+
+static void thread_init(struct thread *thread, struct address_space *space,
+                        unsigned int id, unsigned long stack_va)
+{
+    void *stack = page_alloc();
+    KASSERT(stack != 0 && space->root != 0);
+    KASSERT(space->refs < THREAD_COUNT);
+    vm_space_map_user(space->root, stack_va, stack, 0);
+
+    thread->pc = USER_TEXT_VA;
+    thread->stack_va = stack_va;
+    thread->frame.a[0] = id;
+    thread->frame.user_sp = stack_va + PAGE_SIZE;
+    thread->frame.from_user = 1;
+    thread->id = id;
+    thread->space = space;
+    thread->state = READY;
+    ++space->refs;
+}
+
+static unsigned int space_put(struct address_space *space)
+{
+    KASSERT(space->root != 0 && space->refs > 0);
+    --space->refs;
+
+    if (space->refs == 0) {
+        unsigned long *released = space->root;
+        vm_activate(0);
+        vm_space_destroy(released);
+        space->root = 0;
+
+        void *probe = page_alloc();
+        KASSERT(probe == released);
+        page_free(probe);
+    }
+    return space->refs;
 }
 
 static void copy_frame(struct trap_frame *destination,
@@ -60,11 +98,11 @@ static void copy_frame(struct trap_frame *destination,
     }
 }
 
-static struct process *pick_next(void)
+static struct thread *pick_next(void)
 {
-    for (unsigned int distance = 1; distance <= PROCESS_COUNT; ++distance) {
-        struct process *candidate =
-            &processes[(current->id + distance) % PROCESS_COUNT];
+    for (unsigned int distance = 1; distance <= THREAD_COUNT; ++distance) {
+        struct thread *candidate =
+            &threads[(current->id + distance) % THREAD_COUNT];
         if (candidate->state == READY) {
             return candidate;
         }
@@ -72,12 +110,13 @@ static struct process *pick_next(void)
     return 0;
 }
 
-static unsigned long resume(struct trap_frame *frame, struct process *next)
+static unsigned long resume(struct trap_frame *frame, struct thread *next)
 {
-    KASSERT(next != 0);
+    KASSERT(next != 0 && next->space != 0);
+
     current = next;
     next->state = RUNNING;
-    vm_activate(next->root);
+    vm_activate(next->space->root);
     copy_frame(frame, &next->frame);
     return next->pc;
 }
@@ -85,29 +124,30 @@ static unsigned long resume(struct trap_frame *frame, struct process *next)
 static unsigned long finish(struct trap_frame *frame, unsigned int status)
 {
     static const char hex[] = "0123456789abcdef";
+    struct address_space *space = current->space;
+    KASSERT(space != 0);
 
-    uart_puts("[proc] exit ");
+    current->state = EXITED;
+    vm_space_unmap_stack(space->root, current->stack_va);
+    current->space = 0;
+    unsigned int remaining = space_put(space);
+
+    uart_puts("[thread] exit ");
     uart_putc((char)('A' + current->id));
     uart_puts(" status=0x");
     uart_putc(hex[status >> 4]);
     uart_putc(hex[status & 0xfu]);
+    uart_puts(" refs=");
+    uart_putc((char)('0' + remaining));
     uart_puts("\n");
 
-    unsigned long *released = current->root;
-    current->state = EXITED;
-    vm_activate(0);
-    vm_space_destroy(released);
-    current->root = 0;
-
-    struct process *next = pick_next();
+    struct thread *next = pick_next();
     if (next != 0) {
         return resume(frame, next);
     }
 
-    void *probe = page_alloc();
-    KASSERT(probe == released);
-    page_free(probe);
-    uart_puts("[proc] both address spaces reclaimed\n");
+    KASSERT(shared_space.refs == 0 && shared_space.root == 0);
+    uart_puts("[thread] shared address space reclaimed\n");
     for (;;) {
         __asm__ volatile ("wfi");
     }
@@ -115,15 +155,16 @@ static unsigned long finish(struct trap_frame *frame, unsigned int status)
 
 _Noreturn void user_run(void)
 {
-    for (unsigned int id = 0; id < PROCESS_COUNT; ++id) {
-        setup(&processes[id], id);
-    }
+    space_init(&shared_space);
+    thread_init(&threads[0], &shared_space, 0, USER_STACK_A_VA);
+    thread_init(&threads[1], &shared_space, 1, USER_STACK_B_VA);
+    KASSERT(shared_space.refs == THREAD_COUNT);
     __asm__ volatile ("fence.i" ::: "memory");
 
-    current = &processes[0];
+    current = &threads[0];
     current->state = RUNNING;
-    vm_activate(current->root);
-    uart_puts("[proc] two address spaces ready\n");
+    vm_activate(current->space->root);
+    uart_puts("[thread] shared address space ready; refs=2\n");
     user_enter(current->pc, current->frame.user_sp, current->id);
 }
 
