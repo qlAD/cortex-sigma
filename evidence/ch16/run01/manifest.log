@@ -1,0 +1,25 @@
+revision=8fce5888fea38dd5e08eeb78cd8818010f916162
+workdir=/home/qlad/cortex-sigma/build/ch16-tiUv59
+working tree changes in source/tests:
+?? tests/ch16_demo.sh
+riscv64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.4)
+GNU gdb (Ubuntu 17.1-2ubuntu1) 17.1
+Python 3.14.4
+build.disk=CPUS=3 FS_DEMO=0 FILE_DEMO=0 PAGING_DEMO=0
+build.fs=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=0
+build.paging=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=1
+build.guard=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=1 PAGING_FAULT_TEST=1
+build.nx=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=1 PAGING_FAULT_TEST=2
+build.file=CPUS=3 FS_DEMO=1 FILE_DEMO=1 PAGING_DEMO=1
+build.pinned=CPUS=3 FS_DEMO=1 FILE_DEMO=1 PAGING_DEMO=0
+build.shell=CPUS=3 SHELL_DEMO=1 FILE_DEMO=0 PAGING_DEMO=0
+198f6cf197a9832332f8fa639936ba19a4db2c49121c7d384054596db4896b8d  /home/qlad/cortex-sigma/build/ch16-tiUv59/disk/kernel.elf
+96befa1a11cf0baae665538135489470f12bc1afd9d5e0be9d93c9e0848c65dc  /home/qlad/cortex-sigma/build/ch16-tiUv59/file/kernel.elf
+6505fa9381192db1541dcdc93287a7756a3bd17d34287b296f4cb8f3842729a1  /home/qlad/cortex-sigma/build/ch16-tiUv59/fs/kernel.elf
+bdb129fcc4b5d138423c74e30cc76b280855c2ff49fa15977755c13e976050ec  /home/qlad/cortex-sigma/build/ch16-tiUv59/guard/kernel.elf
+3e28a907363f049a49446380893532a8a411347e8c1db7012f749c6289e9683c  /home/qlad/cortex-sigma/build/ch16-tiUv59/nx/kernel.elf
+86f50019a81583300b8cbe1447ee829220ef50df13e6f2382bd1c424d574cfe5  /home/qlad/cortex-sigma/build/ch16-tiUv59/paging/kernel.elf
+0eb05d3f36d1401f61bbd29fa3b4a1ef1171c1c20c12849b393e803dc0da9f32  /home/qlad/cortex-sigma/build/ch16-tiUv59/pinned/kernel.elf
+4254478e4c9735e3071c065b8406ffb0b23e5264d3f57f17a8819607538ac771  /home/qlad/cortex-sigma/build/ch16-tiUv59/shell/kernel.elf
+0f42568cae4d0e98dca334e7c78f296290c8c0572211a62c4ec902f45d5094d0  /home/qlad/cortex-sigma/build/ch16-tiUv59/shell/shell-app.elf
