@@ -121,6 +121,14 @@ static unsigned long resume(struct trap_frame *frame, struct thread *next)
     return next->pc;
 }
 
+unsigned long user_preempt(struct trap_frame *frame, unsigned long pc)
+{
+    copy_frame(&current->frame, frame);
+    current->pc = pc;
+    current->state = READY;
+    return resume(frame, pick_next());
+}
+
 static unsigned long finish(struct trap_frame *frame, unsigned int status)
 {
     static const char hex[] = "0123456789abcdef";
@@ -147,6 +155,7 @@ static unsigned long finish(struct trap_frame *frame, unsigned int status)
     }
 
     KASSERT(shared_space.refs == 0 && shared_space.root == 0);
+    timer_user_stop();
     uart_puts("[thread] shared address space reclaimed\n");
     for (;;) {
         __asm__ volatile ("wfi");
@@ -165,6 +174,7 @@ _Noreturn void user_run(void)
     current->state = RUNNING;
     vm_activate(current->space->root);
     uart_puts("[thread] shared address space ready; refs=2\n");
+    timer_user_start();
     user_enter(current->pc, current->frame.user_sp, current->id);
 }
 
@@ -183,10 +193,7 @@ unsigned long user_syscall(struct trap_frame *frame, unsigned long next_pc)
 
     case ABI_SYS_YIELD:
         frame->a[0] = 0;
-        copy_frame(&current->frame, frame);
-        current->pc = next_pc;
-        current->state = READY;
-        return resume(frame, pick_next());
+        return user_preempt(frame, next_pc);
 
     case ABI_SYS_EXIT:
         return finish(frame, value);

@@ -34,7 +34,8 @@ SECTIONS {
     } :data
 
     .stack ALIGN(16) (NOLOAD) : {
-        . += 4096;
+        __boot_stack_base = .;
+        . += 3 * 4096;
         __stack_top = .;
     } :data
 
