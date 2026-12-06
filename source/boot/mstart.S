@@ -1,4 +1,4 @@
-    .equ MSTATUS_MPP_MASK, (3 << 11)
+.equ MSTATUS_MPP_MASK, (3 << 11)
     .equ MSTATUS_MPP_S,    (1 << 11)
     .equ MSTATUS_MPIE,     (1 << 7)
     .equ MSTATUS_SIE,      (1 << 1)
@@ -36,7 +36,12 @@ m_start:
     or      t0, t0, t1
     csrw    mstatus, t0
 
+    beqz    a0, .Lprimary
+    lla     t0, smp_secondary
+    j       .Lenter_s
+.Lprimary:
     lla     t0, s_main
+.Lenter_s:
     csrw    mepc, t0
     mret
     .size m_start, . - m_start

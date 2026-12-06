@@ -6,25 +6,40 @@
     .type _user_start, @function
 _user_start:
     addi    s0, a0, 'A'
-    addi    sp, sp, -16
-    sd      s0, 0(sp)
     li      s2, USER_SHARED_VA
     beqz    a0, .Lthread_a
 
-    li      s3, 1
-    jal     ra, .Lpublish
-    jal     ra, .Lyield
-    li      s3, 2
-    jal     ra, .Lpublish
+    li      t1, 1
+.Lb_wait_1:
+    ld      t0, 0(s2)
+    bne     t0, t1, .Lb_wait_1
+    li      s1, '1'
+    jal     ra, .Lprint
+    li      t0, 2
+    sd      t0, 0(s2)
+
+    li      t1, 3
+.Lb_wait_3:
+    ld      t0, 0(s2)
+    bne     t0, t1, .Lb_wait_3
+    li      s1, '2'
+    jal     ra, .Lprint
     j       .Lsuccess
 
 .Lthread_a:
-    li      s3, 0
-    jal     ra, .Lpublish
-    jal     ra, .Lyield
-    ld      t0, 0(s2)
+    li      s1, '1'
+    jal     ra, .Lprint
+    li      t0, 1
+    sd      t0, 0(s2)
+
     li      t1, 2
-    bne     t0, t1, .Lfailed
+.La_wait_2:
+    ld      t0, 0(s2)
+    bne     t0, t1, .La_wait_2
+    li      s1, '2'
+    jal     ra, .Lprint
+    li      t0, 3
+    sd      t0, 0(s2)
 
 .Lsuccess:
     li      a0, 0
@@ -37,18 +52,12 @@ _user_start:
 .Lhang:
     j       .Lhang
 
-.Lpublish:
-    ld      t0, 0(s2)
-    bne     t0, s3, .Lfailed
-    addi    t0, t0, 1
-    sd      t0, 0(s2)
-    addi    s3, t0, '0'
-
+.Lprint:
     mv      a0, s0
     li      a7, ABI_SYS_PUTCHAR
     ecall
     bnez    a0, .Lfailed
-    mv      a0, s3
+    mv      a0, s1
     li      a7, ABI_SYS_PUTCHAR
     ecall
     bnez    a0, .Lfailed
@@ -56,13 +65,5 @@ _user_start:
     li      a7, ABI_SYS_PUTCHAR
     ecall
     bnez    a0, .Lfailed
-    ret
-
-.Lyield:
-    li      a7, ABI_SYS_YIELD
-    ecall
-    bnez    a0, .Lfailed
-    ld      t0, 0(sp)
-    bne     t0, s0, .Lfailed
     ret
     .size _user_start, . - _user_start

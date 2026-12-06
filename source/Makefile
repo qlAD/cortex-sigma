@@ -1,6 +1,6 @@
 CROSS_COMPILE ?= riscv64-linux-gnu-
 QEMU ?= qemu-system-riscv64
-CPUS ?= 1
+CPUS ?= 3
 PANIC_TEST ?= 0
 VM_FAULT_TEST ?= 0
 GDB_PORT ?= 1234
@@ -12,7 +12,7 @@ BUILD := ../build
 KERNEL := $(BUILD)/kernel.elf
 OBJECTS := $(BUILD)/entry.o $(BUILD)/mstart.o $(BUILD)/main.o \
     $(BUILD)/uart.o $(BUILD)/panic.o $(BUILD)/trap_entry.o $(BUILD)/trap.o \
-    $(BUILD)/page.o $(BUILD)/vm.o $(BUILD)/user.o $(BUILD)/user_image.o
+    $(BUILD)/page.o $(BUILD)/vm.o $(BUILD)/user.o $(BUILD)/user_image.o $(BUILD)/smp.o
 
 ARCH_FLAGS := -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax
 CFLAGS := -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie \
@@ -34,7 +34,7 @@ $(BUILD)/mstart.o: boot/mstart.S | $(BUILD)
 	$(CC) $(ARCH_FLAGS) -g -c $< -o $@
 
 $(BUILD)/main.o: kernel/main.c kernel/boot.h kernel/panic.h drivers/uart.h kernel/trap.h \
-                 mm/page.h mm/vm.h kernel/user.h | $(BUILD)
+                 mm/page.h mm/vm.h kernel/user.h kernel/smp.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) \
 		-DCORTEX_PANIC_TEST=$(PANIC_TEST) \
 		-DCORTEX_VM_FAULT_TEST=$(VM_FAULT_TEST) \
@@ -74,6 +74,9 @@ $(BUILD)/user_image.o: kernel/user_image.S $(BUILD)/user.bin
 $(BUILD)/user.o: kernel/user.c kernel/user.h kernel/trap.h kernel/panic.h \
 	abi/syscall.h drivers/uart.h mm/page.h mm/vm.h abi/user_layout.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/smp.o: kernel/smp.c kernel/smp.h kernel/panic.h kernel/trap.h drivers/uart.h | $(BUILD)
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_BOOT_HARTS=$(CPUS) -c $< -o $@
 
 $(KERNEL): $(OBJECTS) linker.ld
 	$(CC) $(ARCH_FLAGS) $(LDFLAGS) $(OBJECTS) -o $@

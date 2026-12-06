@@ -4,6 +4,7 @@
 struct trap_frame;
 
 _Noreturn void user_run(void);
+unsigned long user_preempt(struct trap_frame *frame, unsigned long pc);
 unsigned long user_syscall(struct trap_frame *frame, unsigned long next_pc);
 
 #endif

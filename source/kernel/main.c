@@ -2,6 +2,7 @@
 #include "panic.h"
 #include "../drivers/uart.h"
 #include "trap.h"
+#include "smp.h"
 #include "../mm/page.h"
 #include "../mm/vm.h"
 #include "user.h"
@@ -42,5 +43,6 @@ _Noreturn void s_main(void)
     panic_at(__FILE__, __LINE__, "unmapped load returned");
 #endif
 
+    smp_start();
     user_run();
 }

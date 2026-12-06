@@ -24,5 +24,7 @@ void trap_init(void);
 void trap_self_test(void);
 void timer_demo_start(void);
 unsigned int timer_demo_ticks(void);
+void timer_user_start(void);
+void timer_user_stop(void);
 
 #endif

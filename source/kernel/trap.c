@@ -10,6 +10,7 @@ enum {
     SSTATUS_SIE = 1u << 1,
     SIE_STIE = 1u << 5,
     TIMER_INTERVAL = 1000000,
+    PREEMPT_INTERVAL = 50000,
     TIMER_LIMIT = 3,
 };
 
@@ -20,6 +21,7 @@ extern void s_trap_entry(void);
 static volatile unsigned int ecall_count;
 static volatile unsigned int ticks;
 static unsigned long timer_deadline;
+static int user_timer;
 
 static unsigned long read_time(void)
 {
@@ -30,7 +32,7 @@ static unsigned long read_time(void)
 
 static void arm_timer(unsigned long now)
 {
-    timer_deadline = now + TIMER_INTERVAL;
+    timer_deadline = now + (user_timer ? PREEMPT_INTERVAL : TIMER_INTERVAL);
     __asm__ volatile ("csrw 0x14d, %0" :: "r"(timer_deadline) : "memory");
 }
 
@@ -57,6 +59,20 @@ void timer_demo_start(void)
 unsigned int timer_demo_ticks(void)
 {
     return ticks;
+}
+
+void timer_user_start(void)
+{
+    __asm__ volatile ("csrci sstatus, 2" ::: "memory");
+    user_timer = 1;
+    arm_timer(read_time());
+    __asm__ volatile ("csrs sie, %0" :: "r"((unsigned long)SIE_STIE) : "memory");
+}
+
+void timer_user_stop(void)
+{
+    __asm__ volatile ("csrc sie, %0" :: "r"((unsigned long)SIE_STIE) : "memory");
+    user_timer = 0;
 }
 
 static void print_csr(const char *name, unsigned long value)
@@ -93,6 +109,18 @@ void s_trap_dispatch(struct trap_frame *frame)
 
     if (cause == (SCAUSE_INTERRUPT | CAUSE_S_TIMER)) {
         unsigned long now = read_time();
+        if (user_timer) {
+            if (now >= timer_deadline) {
+                arm_timer(now);
+
+                if (frame->from_user != 0) {
+                    unsigned long resume_pc = user_preempt(frame, pc);
+                    __asm__ volatile ("csrw sepc, %0"
+                                      :: "r"(resume_pc) : "memory");
+                }
+            }
+            return;
+        }
 
         if (now >= timer_deadline) {
             ++ticks;
