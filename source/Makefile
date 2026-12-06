@@ -55,10 +55,10 @@ $(BUILD)/trap.o: kernel/trap.c kernel/trap.h kernel/panic.h drivers/uart.h kerne
 $(BUILD)/page.o: mm/page.c mm/page.h kernel/panic.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/vm.o: mm/vm.c mm/vm.h mm/page.h kernel/panic.h | $(BUILD)
+$(BUILD)/vm.o: mm/vm.c mm/vm.h mm/page.h kernel/panic.h abi/user_layout.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/hello.o: user/hello.S abi/syscall.h | $(BUILD)
+$(BUILD)/hello.o: user/hello.S abi/syscall.h abi/user_layout.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) -g -c $< -o $@
 
 $(BUILD)/user.elf: $(BUILD)/hello.o user/user.ld
@@ -72,7 +72,7 @@ $(BUILD)/user_image.o: kernel/user_image.S $(BUILD)/user.bin
 	$(CC) $(ARCH_FLAGS) -DUSER_IMAGE='"$(BUILD)/user.bin"' -c $< -o $@
 
 $(BUILD)/user.o: kernel/user.c kernel/user.h kernel/trap.h kernel/panic.h \
-	abi/syscall.h drivers/uart.h mm/page.h mm/vm.h | $(BUILD)
+	abi/syscall.h drivers/uart.h mm/page.h mm/vm.h abi/user_layout.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
 
 $(KERNEL): $(OBJECTS) linker.ld

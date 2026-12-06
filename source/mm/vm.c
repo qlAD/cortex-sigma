@@ -119,7 +119,9 @@ void vm_space_map_user(unsigned long *root, unsigned long va, void *pa,
                        int executable)
 {
     KASSERT(root != 0 && root != kernel_root && root != active_root);
-    KASSERT(va == USER_TEXT_VA || va == USER_STACK_VA);
+    KASSERT(va == USER_TEXT_VA || va == USER_SHARED_VA ||
+            va == USER_STACK_A_VA || va == USER_STACK_B_VA);
+    KASSERT((executable != 0) == (va == USER_TEXT_VA));
     KASSERT((unsigned long)pa >= RAM_BASE && (unsigned long)pa < RAM_LIMIT);
 
     unsigned long perm = PTE_U | PTE_R | (executable ? PTE_X : PTE_W);
@@ -137,6 +139,27 @@ void vm_activate(unsigned long *root)
     __asm__ volatile ("csrw satp, %0\n\tsfence.vma zero, zero"
                       :: "r"(satp) : "memory");
     active_root = root;
+}
+
+void vm_space_unmap_stack(unsigned long *root, unsigned long va)
+{
+    KASSERT(root != 0 && root != kernel_root);
+    KASSERT(va == USER_STACK_A_VA || va == USER_STACK_B_VA);
+
+    unsigned long *low = (unsigned long *)pa_from_pte(root[0]);
+    unsigned long branch = low[(va >> 21) & 0x1ffu];
+    KASSERT((branch & PTE_V) != 0);
+
+    unsigned long *leaves = (unsigned long *)pa_from_pte(branch);
+    unsigned long *leaf = &leaves[(va >> 12) & 0x1ffu];
+    unsigned long entry = *leaf;
+    KASSERT((entry & (PTE_V | PTE_U | PTE_W)) == (PTE_V | PTE_U | PTE_W));
+
+    *leaf = 0;
+    if (root == active_root) {
+        __asm__ volatile ("sfence.vma %0, zero" :: "r"(va) : "memory");
+    }
+    page_free((void *)pa_from_pte(entry));
 }
 
 void vm_space_destroy(unsigned long *root)
