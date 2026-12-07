@@ -1,0 +1,38 @@
+name: Reproducibility
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  qemu:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install the Ubuntu toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git make \
+            gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu \
+            qemu-system-misc gdb-multiarch python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the teaching progression
+        run: |
+          python3 tests/check_learning_docs.py
+          python3 scripts/learn.py chain
+          python3 scripts/learn.py verify --all
+      - name: Verify the current tree
+        run: |
+          bash scripts/quickstart.sh --check
+          bash tests/ch16_demo.sh build/ci-regression/logs
