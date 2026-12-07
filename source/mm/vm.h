@@ -3,7 +3,9 @@
 
 #include "../abi/user_layout.h"
 
+#ifndef VM_ANON_RESIDENT_LIMIT
 #define VM_ANON_RESIDENT_LIMIT 3u
+#endif
 
 /* Zero-initialize with the address space; pinned pages do not count here. */
 struct vm_pager {

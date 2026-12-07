@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import struct
 import tempfile
+import time
 
 from ch11_disk import IMAGE_SIZE, PAGE, SECTOR, SWAP_START, USER_DONE, boot
 from ch12_fs import write_expected_files
@@ -14,12 +15,14 @@ STATS = re.compile(r"\[paging\] zero=(\d+) in=(\d+) out=(\d+) peak=(\d+) "
                    r"second-chance=(\d+) access-faults=(\d+)")
 
 
-def verify_paging(qemu, kernel, image, initial, *, svade=False):
+def verify_paging(qemu, kernel, image, initial, *, svade=False, budget=3):
     cpu = "rv64,sstc=true" + (",svade=true,svadu=false" if svade else "")
     image.write_bytes(initial)
+    started = time.perf_counter_ns()
     serial = boot(qemu, kernel, image, USER_DONE, cpu=cpu)
+    elapsed_ns = time.perf_counter_ns() - started
     for marker in ("[fs] mounted existing CortexFS v1",
-                   "[user] all anonymous words verified after paging",
+                   "[paging] user data verified",
                    "[paging] resident=0 slots=0; physical pages returned",
                    "[thread] exit A status=0x00", "[thread] exit B status=0x00"):
         if marker not in serial:
@@ -28,8 +31,10 @@ def verify_paging(qemu, kernel, image, initial, *, svade=False):
     if counts is None:
         raise RuntimeError("missing paging counters")
     zero, swap_in, swap_out, peak, chances, access_faults = map(int, counts.groups())
-    if (zero != 6 or peak != 3 or swap_in < 3 or swap_out - swap_in != 3 or
-            chances <= 3 or (svade and access_faults == 0)):
+    evicted = 6 - budget
+    if (zero != 6 or peak != budget or swap_in < evicted or
+            swap_out - swap_in != evicted or chances <= 3 or
+            (svade and access_faults == 0)):
         raise RuntimeError(f"unexpected paging counters: {counts.group()}")
 
     actual = image.read_bytes()
@@ -46,10 +51,20 @@ def verify_paging(qemu, kernel, image, initial, *, svade=False):
             if block not in patterns:
                 raise RuntimeError(f"invalid page at swap slot {(start - SWAP_START) // PAGE}")
             changed += 1
-    if not 3 <= changed <= swap_out:
+    if not evicted <= changed <= swap_out:
         raise RuntimeError(f"unexpected number of written swap slots: {changed}")
     print(f"[host] {changed} swap slots contain exact user pages; file region and scratch unchanged",
           flush=True)
+    return {
+        "elapsed_ns": elapsed_ns,
+        "zero": zero,
+        "swap_in": swap_in,
+        "swap_out": swap_out,
+        "peak": peak,
+        "second_chance": chances,
+        "access_faults": access_faults,
+        "changed_slots": changed,
+    }
 
 
 def verify_rejection(qemu, kernel, image, initial, cause, addr):
