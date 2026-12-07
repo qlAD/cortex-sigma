@@ -21,7 +21,7 @@ Use Bash on **Ubuntu 26.04 on Linux or WSL 2**; on WSL, use the Linux filesystem
 ```bash
 sudo apt update
 sudo apt install -y git make gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu \
-  qemu-system-misc python3
+  qemu-system-riscv python3
 git clone https://github.com/qlAD/cortex-sigma.git
 cd cortex-sigma
 bash scripts/quickstart.sh

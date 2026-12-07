@@ -13,7 +13,7 @@
 ```bash
 sudo apt update
 sudo apt install -y git make gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu \
-  qemu-system-misc gdb-multiarch python3
+  qemu-system-riscv gdb-multiarch python3
 git --version
 riscv64-linux-gnu-gcc -dumpmachine
 qemu-system-riscv64 --version

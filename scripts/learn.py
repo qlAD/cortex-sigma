@@ -141,8 +141,9 @@ def check_chain(course):
         if number > 1:
             diff = patch(course, number)
             (work / f"{number:02}.patch").write_bytes(diff)
-            git(tree, "apply", "--check", "--index", "-", data=diff)
-            git(tree, "apply", "--index", "-", data=diff)
+            # Preserve historical whitespace: the resulting blobs must match the snapshots.
+            git(tree, "apply", "--check", "--index", "--whitespace=nowarn", "-", data=diff)
+            git(tree, "apply", "--index", "--whitespace=nowarn", "-", data=diff)
         expected = git(ROOT, "ls-tree", "-rz", course[number]["snapshot"], "--", *SCOPES)
         actual = git(tree, "ls-files", "-sz", "--", *SCOPES)
         if stage_entries(actual, index=True) != stage_entries(expected, index=False):

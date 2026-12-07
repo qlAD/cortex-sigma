@@ -87,7 +87,7 @@ wsl -d Ubuntu
 
 ```bash
 sudo apt update
-sudo apt install -y git make gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu qemu-system-misc gdb-multiarch python3
+sudo apt install -y git make gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu qemu-system-riscv gdb-multiarch python3
 ```
 
 > 如果默认软件源访问缓慢，可以换用与当前 Ubuntu 发行版和架构匹配的镜像。先用 `cat /etc/os-release` 查看发行版代号，备份当前 APT 源配置，再按镜像站对应页面的说明修改软件源并重新执行 `sudo apt update`。
