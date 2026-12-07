@@ -1,0 +1,88 @@
+=== first boot: owner writes via ecall, visitor denied ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[fs] mounted existing CortexFS v1
+[fs] both inode owners, modes and sizes verified
+[fs] visitor denied private read and both writes
+[fs] owner read private payload; visitor read public text
+[fs] EOF, cross-block read and invalid requests passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[abi] created empty roundtrip.bin for the owner
+[paging] anonymous window armed; resident budget=3
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[user] B woke with ownership and read 42
+[thread] exit B status=0x00 refs=1
+[user] all anonymous words verified after paging
+[paging] user data verified
+[paging] zero=6 in=12 out=15 peak=3 second-chance=18 access-faults=0
+[paging] resident=0 slots=0; physical pages returned
+[thread] exit A status=0x00 refs=0
+[thread] shared address space reclaimed
+QEMU: Terminated
+[host] owner file contains exactly 32 bytes; private/public inputs and other file sectors unchanged
+=== reboot: owner reads the file left on the same image ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[fs] mounted existing CortexFS v1
+[fs] both inode owners, modes and sizes verified
+[fs] visitor denied private read and both writes
+[fs] owner read private payload; visitor read public text
+[fs] EOF, cross-block read and invalid requests passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[paging] anonymous window armed; resident budget=3
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[user] B woke with ownership and read 42
+[thread] exit B status=0x00 refs=1
+[user] all anonymous words verified after paging
+[paging] user data verified
+[paging] zero=6 in=10 out=13 peak=3 second-chance=15 access-faults=0
+[paging] resident=0 slots=0; physical pages returned
+[thread] exit A status=0x00 refs=0
+[thread] shared address space reclaimed
+QEMU: Terminated
+[host] owner file contains exactly 32 bytes; private/public inputs and other file sectors unchanged
+=== paging disabled: check pinned buffers and guard pages ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[fs] mounted existing CortexFS v1
+[fs] both inode owners, modes and sizes verified
+[fs] visitor denied private read and both writes
+[fs] owner read private payload; visitor read public text
+[fs] EOF, cross-block read and invalid requests passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[abi] created empty roundtrip.bin for the owner
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[thread] exit A status=0x00 refs=1
+[user] B woke with ownership and read 42
+[thread] exit B status=0x00 refs=0
+[thread] shared address space reclaimed
+QEMU: Terminated
+[host] owner file contains exactly 32 bytes; private/public inputs and other file sectors unchanged
+[host] ch14 file syscall regression passed

@@ -1,0 +1,28 @@
+revision=d4067bdf30e4a90452af29552a776ccee74998a4
+workdir=/home/qlad/cortex-sigma/build/ch16-B1Dvbs
+working tree changes in source/tests:
+ M source/Makefile
+ M source/kernel/user.c
+ M source/mm/vm.h
+ M tests/ch13_paging.py
+riscv64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.4)
+GNU gdb (Ubuntu 17.1-2ubuntu1) 17.1
+Python 3.14.4
+build.disk=CPUS=3 FS_DEMO=0 FILE_DEMO=0 PAGING_DEMO=0
+build.fs=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=0
+build.paging=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=1
+build.guard=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=1 PAGING_FAULT_TEST=1
+build.nx=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=1 PAGING_FAULT_TEST=2
+build.file=CPUS=3 FS_DEMO=1 FILE_DEMO=1 PAGING_DEMO=1
+build.pinned=CPUS=3 FS_DEMO=1 FILE_DEMO=1 PAGING_DEMO=0
+build.shell=CPUS=3 SHELL_DEMO=1 FILE_DEMO=0 PAGING_DEMO=0
+538746f89b2162a49fc2235c0d4c87a1fdfada8042152db542820515f6bc8776  /home/qlad/cortex-sigma/build/ch16-B1Dvbs/disk/kernel.elf
+3ab077179e47f09eb57a2024eea8a570b34982f59e9103083f14a0c1957dde0a  /home/qlad/cortex-sigma/build/ch16-B1Dvbs/file/kernel.elf
+610d52379310cb3ff8c1d922ceb4a002fd50ba16378fbfe60c649618714d075b  /home/qlad/cortex-sigma/build/ch16-B1Dvbs/fs/kernel.elf
+364106d10b8b967257ccd4589ebac97a92d26958783718d591aba49a77bcc630  /home/qlad/cortex-sigma/build/ch16-B1Dvbs/guard/kernel.elf
+db158725354aa636a2a1d6c80a7d9b631ec76e384074db148873d457cde84ab3  /home/qlad/cortex-sigma/build/ch16-B1Dvbs/nx/kernel.elf
+56997a2c429b95730e017031a6c28214fe1b3fcc3dc8795ee0d9e33b3b7eb12f  /home/qlad/cortex-sigma/build/ch16-B1Dvbs/paging/kernel.elf
+64c9c19a5c5141b5a653693eea545cd9ed9a810a6e7bcc11ff5b631c52e2f0bd  /home/qlad/cortex-sigma/build/ch16-B1Dvbs/pinned/kernel.elf
+4321ba9d34350c4693a08d7f5c2fba8028cc4d125e02b604c5b6a1244f2ca600  /home/qlad/cortex-sigma/build/ch16-B1Dvbs/shell/kernel.elf
+0f42568cae4d0e98dca334e7c78f296290c8c0572211a62c4ec902f45d5094d0  /home/qlad/cortex-sigma/build/ch16-B1Dvbs/shell/shell-app.elf

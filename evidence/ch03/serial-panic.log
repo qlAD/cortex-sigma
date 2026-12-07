@@ -1,0 +1,14 @@
+make: Entering directory '/home/qlad/cortex-sigma/source'
+mkdir -p ../build/ch03-panic
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -g -c boot/entry.S -o ../build/ch03-panic/entry.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -g -c boot/mstart.S -o ../build/ch03-panic/mstart.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -DCORTEX_PANIC_TEST=1 -c kernel/main.c -o ../build/ch03-panic/main.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -c drivers/uart.c -o ../build/ch03-panic/uart.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -std=c11 -O2 -g -Wall -Wextra -ffreestanding -fno-pie -fno-stack-protector -fno-asynchronous-unwind-tables -msmall-data-limit=0 -c kernel/panic.c -o ../build/ch03-panic/panic.o
+riscv64-linux-gnu-gcc -march=rv64imac_zicsr -mabi=lp64 -mcmodel=medany -mno-relax -nostdlib -static -no-pie -Wl,--build-id=none,--no-relax -T linker.ld ../build/ch03-panic/entry.o ../build/ch03-panic/mstart.o ../build/ch03-panic/main.o ../build/ch03-panic/uart.o ../build/ch03-panic/panic.o -o ../build/ch03-panic/kernel.elf
+qemu-system-riscv64 -machine virt -bios none -kernel ../build/ch03-panic/kernel.elf \
+	-m 128M -smp 1 -nographic
+[boot] Cortex-Sigma reached S-mode
+[panic] assertion failed: 0 && "ch03 forced panic" at kernel/main.c:15
+QEMU: Terminated
+make: Leaving directory '/home/qlad/cortex-sigma/source'

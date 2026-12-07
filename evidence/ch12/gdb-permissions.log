@@ -1,0 +1,26 @@
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0x8000298c: file fs/fs.c, line 278.
+
+Thread 1 hit Breakpoint 1, fs_read (name=name@entry=0x80004f08 <private_name> "notes.bin", uid=uid@entry=1001, offset=offset@entry=0, dest=dest@entry=0x80036000, len=len@entry=1) at fs/fs.c:278
+278	    if (dest == 0 && len != 0) {
+0x80004f08 <private_name>:	"notes.bin"
+$1 = 1001
+$2 = {inode_no = 1, name = "notes.bin", '\000' <repeats 18 times>}
+$3 = 1000
+$4 = 0600
+0x0000000080002dde in fs_self_test () at kernel/fs_test.c:51
+51	    KASSERT(fs_read(private_name, VISITOR, 0, buf, 1) == FS_ERR_DENIED && buf[0] == 0xee);
+Value returned is $5 = -5
+0x80036000:	0xee
+
+Thread 1 hit Breakpoint 1, fs_read (name=name@entry=0x80004f18 <public_name> "public.txt", uid=uid@entry=1001, offset=offset@entry=0, dest=dest@entry=0x80036000, len=len@entry=26) at fs/fs.c:278
+278	    if (dest == 0 && len != 0) {
+0x80004f18 <public_name>:	"public.txt"
+$6 = 1001
+$7 = {inode_no = 2, name = "public.txt", '\000' <repeats 17 times>}
+$8 = 1000
+$9 = 0644
+0x0000000080002ed6 in fs_self_test () at kernel/fs_test.c:62
+62	    KASSERT(fs_read(public_name, VISITOR, 0, buf, sizeof(public_text)) == sizeof(public_text) - 1);
+Value returned is $10 = 25
+[Inferior 1 (process 1) detached]

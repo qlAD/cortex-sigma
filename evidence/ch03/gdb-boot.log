@@ -1,0 +1,30 @@
+Remote debugging using 127.0.0.1:1234
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0x80000000: file boot/entry.S, line 6.
+Hardware assisted breakpoint 2 at 0x80000098: file kernel/main.c, line 9.
+Continuing.
+
+Breakpoint 1, _start () at boot/entry.S:6
+6	    csrci   mstatus, 8
+=> 0x80000000 <_start>:	csrci	mstatus,8
+   0x80000004 <_start+4>:	csrw	mie,zero
+   0x80000008 <_start+8>:	auipc	t0,0x0
+   0x8000000c <_start+12>:	addi	t0,t0,64
+pc             0x80000000	0x80000000 <_start>
+Continuing.
+
+Breakpoint 2, s_main () at kernel/main.c:9
+9	    boot_stage = BOOT_STAGE_S_READY;
+pc             0x80000098	0x80000098 <s_main>
+sp             0x80002010	0x80002010
+$1 = 0x80000098
+0x80001000 <boot_stage>:	0x00000000
+Hardware assisted breakpoint 3 at 0x8000014e: file drivers/uart.c, line 45.
+Continuing.
+
+Breakpoint 3, uart_puts (text=text@entry=0x80000260 "[boot] Cortex-Sigma reached S-mode\n") at drivers/uart.c:45
+45	    while (*text != '\0') {
+0x80001000 <boot_stage>:	0x53324f4b
+Detaching from program: /home/qlad/cortex-sigma/build/kernel.elf, process 1
+Ending remote debugging.
+[Inferior 1 (process 1) detached]

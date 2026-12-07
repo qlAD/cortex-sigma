@@ -1,0 +1,20 @@
+0x0000000000001000 in ?? ()
+Hardware assisted breakpoint 1 at 0x8000123a: file kernel/user.c, line 40.
+
+Thread 1 hit Breakpoint 1, user_run () at kernel/user.c:40
+40	    unsigned char *code = page_alloc();
+$1 = 6000
+$2 = 6000
+Hardware assisted breakpoint 2 at 0x80000586: file kernel/trap.c, line 95.
+
+Thread 1 hit Breakpoint 2, s_trap_dispatch (frame=0x800081d0) at kernel/trap.c:95
+95	    __asm__ volatile ("csrr %0, scause" : "=r"(cause));
+$3 = 0
+$4 = 1
+$5 = BLOCKED
+
+Thread 1 hit Breakpoint 2, s_trap_dispatch (frame=0x800081d0) at kernel/trap.c:95
+95	    __asm__ volatile ("csrr %0, scause" : "=r"(cause));
+$6 = 1
+$7 = 1
+[Inferior 1 (process 1) detached]
