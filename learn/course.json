@@ -1,0 +1,21 @@
+[
+  {"unit":"01-setup", "title":"Tools and a blank repository", "base":null, "snapshot":"d926846d52e0b48fe7a5fb0cfc0c7ff7b3787e20"},
+  {"unit":"02-boot", "title":"Boot without firmware", "base":"01", "snapshot":"13eb9213858c19277a1da1d1c199100d2587d532"},
+  {"unit":"03-uart", "title":"UART, assertions and GDB", "base":"02", "snapshot":"d72547575bd4d126d3381d7ba07b326f0fb3cc24"},
+  {"unit":"04-traps", "title":"Traps and timers", "base":"03", "snapshot":"2fa5476ec265247e28a42078f11eca7332db1d24"},
+  {"unit":"05-sv39", "title":"Physical pages and Sv39", "base":"04", "snapshot":"b4b6292a34843ebd86d27842da2ea54d068aabad"},
+  {"unit":"06-user-mode", "title":"Your first user program", "base":"05", "snapshot":"ea5891ce73e76d3fc9e50c7415db77cba07d1799"},
+  {"unit":"07-processes", "title":"Processes and isolated address spaces", "base":"06", "snapshot":"3798361e35ba18c84c39865c6739a74f2805ec32"},
+  {"unit":"08-threads", "title":"Shared address spaces and threads", "base":"07", "snapshot":"1ccc0078fa4786e2ce29364736d528cc61a1869c"},
+  {"unit":"09-preemption", "title":"Timer preemption and multiple harts", "base":"08", "snapshot":"7a157aa77d9a8c9fb66a4ab039491b371fbec46b"},
+  {"unit":"10-locks", "title":"Atomics, spinlocks and mutexes", "base":"09", "snapshot":"4141a7ea65fbcbb96af98f9f1e2fec6f725d048e"},
+  {"unit":"11-virtio", "title":"Virtio block I/O and swap slots", "base":"10", "snapshot":"5da84dc9ac07a39b64f2b5104a546170dcaba078"},
+  {"unit":"12-filesystem", "title":"CortexFS and persistence", "base":"11", "snapshot":"56fa5fd2c07ffa05610042128424c7157e866f52"},
+  {"unit":"13-swap", "title":"Demand paging and real swap", "base":"12", "snapshot":"f9b9b26e830f950eed09e41ab2498cd7b80e73b3"},
+  {"unit":"14-file-abi", "title":"The user file ABI", "base":"13", "snapshot":"618134190c82054707dcfae88bbbb62856391424"},
+  {"unit":"15-disk-elf", "title":"Shell and executable files", "base":"14", "snapshot":"8fce5888fea38dd5e08eeb78cd8818010f916162"},
+  {"unit":"16-integration", "title":"Integration and evidence", "base":"15", "snapshot":"d4067bdf30e4a90452af29552a776ccee74998a4"},
+  {"unit":"17-benchmark", "title":"Paging under two residency budgets", "base":"16", "snapshot":"d0c5df1638b4270727c3da2d87eea1c761b1654a"},
+  {"unit":"18-release", "title":"Release and hotfix rehearsal", "base":null, "snapshot":null},
+  {"unit":"19-architecture", "title":"Compare three kernel designs", "base":null, "snapshot":"8fce5888fea38dd5e08eeb78cd8818010f916162"}
+]
