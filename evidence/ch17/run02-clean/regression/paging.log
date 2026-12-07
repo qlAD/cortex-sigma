@@ -1,0 +1,83 @@
+=== demand zero, clock eviction and swap-in ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[fs] mounted existing CortexFS v1
+[fs] both inode owners, modes and sizes verified
+[fs] visitor denied private read and both writes
+[fs] owner read private payload; visitor read public text
+[fs] EOF, cross-block read and invalid requests passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[paging] anonymous window armed; resident budget=3
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[user] all anonymous words verified after paging
+[paging] user data verified
+[thread] exit A status=0x00 refs=1
+[user] B woke with ownership and read 42
+[paging] zero=6 in=6 out=9 peak=3 second-chance=12 access-faults=0
+[paging] resident=0 slots=0; physical pages returned
+[thread] exit B status=0x00 refs=0
+[thread] shared address space reclaimed
+QEMU: Terminated
+[host] 4 swap slots contain exact user pages; file region and scratch unchanged
+=== load just beyond the anonymous window ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[fs] mounted existing CortexFS v1
+[fs] both inode owners, modes and sizes verified
+[fs] visitor denied private read and both writes
+[fs] owner read private payload; visitor read public text
+[fs] EOF, cross-block read and invalid requests passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[paging] anonymous window armed; resident budget=3
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[trap] scause=0x000000000000000d
+[trap] sepc=0x00000000200000aa
+[trap] stval=0x0000000020016000
+[panic] assertion failed: unexpected S-mode trap at kernel/trap.c:158
+QEMU: Terminated
+[host] rejected fault left the image unchanged
+=== instruction fetch from a resident anonymous page ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[fs] mounted existing CortexFS v1
+[fs] both inode owners, modes and sizes verified
+[fs] visitor denied private read and both writes
+[fs] owner read private payload; visitor read public text
+[fs] EOF, cross-block read and invalid requests passed
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[paging] anonymous window armed; resident budget=3
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[trap] scause=0x000000000000000c
+[trap] sepc=0x0000000020010000
+[trap] stval=0x0000000020010000
+[panic] assertion failed: unexpected S-mode trap at kernel/trap.c:158
+QEMU: Terminated
+[host] rejected fault left the image unchanged
+[host] ch13 paging regression passed

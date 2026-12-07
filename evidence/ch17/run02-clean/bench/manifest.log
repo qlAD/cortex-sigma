@@ -1,0 +1,9 @@
+revision=d0c5df1638b4270727c3da2d87eea1c761b1654a
+host=Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43 arch=x86_64
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.4)
+riscv64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+fixture_sha256=735d0639fdcdee1d0b6223bfa4781ad2068c30e88db01ad343151520faec1f25
+warmups_per_budget=1 samples_per_budget=10
+limit3=/tmp/cortex-book-fix.PmmB9b/repo/build/ch17-OkEFet/limit3/kernel.elf sha256=bc1e8a69f839d1ec1a50335eae5dea293da2cd37709fdf957587e86211a6af41
+limit5=/tmp/cortex-book-fix.PmmB9b/repo/build/ch17-OkEFet/limit5/kernel.elf sha256=b1629847ab769e16e6a491bb63e55cbfeae047420f5e922c96e6c4476f0f7dda
+working tree changes:

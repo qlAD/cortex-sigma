@@ -1,0 +1,24 @@
+revision=d0c5df1638b4270727c3da2d87eea1c761b1654a
+workdir=/tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8
+working tree changes in source/tests:
+riscv64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.4)
+GNU gdb (Ubuntu 17.1-2ubuntu1) 17.1
+Python 3.14.4
+build.disk=CPUS=3 FS_DEMO=0 FILE_DEMO=0 PAGING_DEMO=0
+build.fs=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=0
+build.paging=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=1
+build.guard=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=1 PAGING_FAULT_TEST=1
+build.nx=CPUS=3 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=1 PAGING_FAULT_TEST=2
+build.file=CPUS=3 FS_DEMO=1 FILE_DEMO=1 PAGING_DEMO=1
+build.pinned=CPUS=3 FS_DEMO=1 FILE_DEMO=1 PAGING_DEMO=0
+build.shell=CPUS=3 SHELL_DEMO=1 FILE_DEMO=0 PAGING_DEMO=0
+e76c4a2313e241763bf11d21ac981d436bf93597417401126a4e77740fd4a69a  /tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8/disk/kernel.elf
+76ffb98cece31111e96cc231982015ed5647b3d7ea63a1cac3e35ee5784ce7be  /tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8/file/kernel.elf
+6aac487f12ea3a7976208041a4738ee973eee11de078c9e3c0bd6aa70c8aa30b  /tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8/fs/kernel.elf
+8ec4b4c0bb531ab4af8268ec1a2ac082b4045324ce0cd0a5bc96c82783ecb789  /tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8/guard/kernel.elf
+c61533d262b9e841fbebb988585cdb07cc6f9294404cbab1d3c9c05ccad42090  /tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8/nx/kernel.elf
+bc1e8a69f839d1ec1a50335eae5dea293da2cd37709fdf957587e86211a6af41  /tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8/paging/kernel.elf
+729a8f730d3d0cf61a28013f5eabe392a6cf488f326d065710f6fb2007718a05  /tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8/pinned/kernel.elf
+9ebe2936fc406c1fa49ff5f1292567e6e9f83262d42dcabcd2ca951e7025c59e  /tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8/shell/kernel.elf
+0f42568cae4d0e98dca334e7c78f296290c8c0572211a62c4ec902f45d5094d0  /tmp/cortex-book-fix.PmmB9b/repo/build/ch16-luXio8/shell/shell-app.elf
