@@ -268,6 +268,11 @@ static unsigned long mutex_unlock(struct trap_frame *frame, unsigned long next_p
 
 static unsigned long finish(struct trap_frame *frame, unsigned int status)
 {
+#if CORTEX_PAGING_DEMO
+    if (current->id == 0 && status == 0) {
+        uart_puts("[paging] user data verified\n");
+    }
+#endif
     static const char hex[] = "0123456789abcdef";
     struct address_space *space = current->space;
     KASSERT(space != 0);

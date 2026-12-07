@@ -7,6 +7,7 @@ FS_DEMO ?= 1
 SHELL_DEMO ?= 0
 FILE_DEMO ?= $(FS_DEMO)
 PAGING_DEMO ?= 1
+ANON_LIMIT ?= 3
 PAGING_FAULT_TEST ?= 0
 GDB_PORT ?= 1234
 QEMU_CPU ?= rv64,sstc=true
@@ -80,7 +81,7 @@ $(BUILD)/page.o: mm/page.c mm/page.h kernel/panic.h | $(BUILD)
 
 $(BUILD)/vm.o: mm/vm.c mm/vm.h mm/page.h mm/swap.h kernel/panic.h \
                abi/user_layout.h abi/disk_layout.h drivers/virtio_blk.h | $(BUILD)
-	$(CC) $(ARCH_FLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DVM_ANON_RESIDENT_LIMIT=$(ANON_LIMIT) -c $< -o $@
 
 $(BUILD)/hello.o: user/hello.S abi/syscall.h abi/user_layout.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) -DCORTEX_PAGING_DEMO=$(PAGING_DEMO) -DCORTEX_FILE_DEMO=$(FILE_DEMO) -g -c $< -o $@
@@ -105,7 +106,7 @@ $(BUILD)/user.o: kernel/user.c kernel/user.h kernel/file_syscall.h kernel/trap.h
 	abi/syscall.h abi/user_layout.h abi/disk_layout.h drivers/uart.h drivers/virtio_blk.h \
 	fs/fs.h mm/page.h mm/vm.h mm/swap.h | $(BUILD)
 	$(CC) $(ARCH_FLAGS) $(CFLAGS) -DCORTEX_PAGING_DEMO=$(PAGING_DEMO) \
-		-DCORTEX_FILE_DEMO=$(FILE_DEMO) -c $< -o $@
+		-DCORTEX_FILE_DEMO=$(FILE_DEMO) -DVM_ANON_RESIDENT_LIMIT=$(ANON_LIMIT) -c $< -o $@
 
 $(BUILD)/file_syscall.o: kernel/file_syscall.c kernel/file_syscall.h abi/syscall.h \
                          fs/fs.h mm/vm.h abi/user_layout.h | $(BUILD)
