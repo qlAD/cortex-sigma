@@ -33,6 +33,8 @@ grep -F 'five QEMU host regressions passed' "$run/integration/summary.log"
 
 Expect `[ch16] five QEMU host regressions passed; record GDB separately`. Inspect `manifest.log`, `shell.log`, `paging.log` and `fs.log`. The last also contains SMP, mutex handoff and address-space cleanup markers. **Exercise:** pick three claims (e.g. all harts reached S-mode, memory contents survived swapping, the visitor cannot read a private file). For each, name the log plus a specific line or host invariant that supports it. A claimed passing test missing from a summary is not evidence; follow the failed case's build and serial logs.
 
+The archived paging verifier can report a missing `all anonymous words verified after paging` marker if preemption interrupts the user message. For the pinned snapshot, `python3 "$ref/scripts/learn.py" verify 16` replays the full suite using the kernel-reported thread exits instead of requiring that contiguous line. Its `compatibility.log` explains the temporary change to the host verifier; the integration `manifest.log` records the changed test during the run. `--tree` runs your own suite unmodified.
+
 For the live check, build a Shell and fixture in this tree. Run `hello.elf` at `cortex>` and record the `0x07` exit separately; press **Ctrl+A, then x**.
 
 ```bash

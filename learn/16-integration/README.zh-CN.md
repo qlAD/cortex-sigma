@@ -33,6 +33,8 @@ grep -F 'five QEMU host regressions passed' "$run/integration/summary.log"
 
 期待 `[ch16] five QEMU host regressions passed; record GDB separately`。查 `manifest.log`、`shell.log`、`paging.log` 和 `fs.log`；最后一个还包含 SMP、互斥锁移交、地址空间释放。**练习：** 选三项主张（例如所有 hart 进入 S 态、页内容经换出仍一致、访客不能读私有文件），逐一标出哪份日志的哪一行，或哪个宿主不变量，支持它。汇总漏掉的用例不能算通过，应顺着失败用例找构建和串口日志。
 
+抢占打断用户态提示时，归档分页判定器可能报缺少 `all anonymous words verified after paging`。对固定快照，用 `python3 "$ref/scripts/learn.py" verify 16` 复跑整套测试；它依赖内核记录的线程退出状态，不要求那行提示连续。`compatibility.log` 说明宿主判定器的临时改动，集成 `manifest.log` 也会记录运行时该测试文件有改动。带 `--tree` 则原样运行你自己工作树中的测试套件。
+
 现场检查也在本课源码树构建 Shell 与夹具。在 `cortex>` 输入 `run hello.elf` 并另记 `0x07` 退出，再按 **Ctrl+A、x**。
 
 ```bash
