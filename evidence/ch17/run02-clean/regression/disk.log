@@ -1,0 +1,87 @@
+=== first boot: 8 MiB ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[disk] modern virtio-blk ready; image has at least 8 MiB
+[disk] scratch sector written and read back
+[swap] first and last slots passed 4 KiB read/write
+[disk] out-of-range sectors and swap slots rejected
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[thread] exit A status=0x00 refs=1
+[user] B woke with ownership and read 42
+[thread] exit B status=0x00 refs=0
+[thread] shared address space reclaimed
+QEMU: Terminated
+[host] scratch and both swap pages match; all other sectors unchanged
+=== reboot: same image ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[disk] modern virtio-blk ready; image has at least 8 MiB
+[disk] scratch sector retained from a previous boot
+[swap] first and last slots passed 4 KiB read/write
+[disk] out-of-range sectors and swap slots rejected
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[thread] exit A status=0x00 refs=1
+[user] B woke with ownership and read 42
+[thread] exit B status=0x00 refs=0
+[thread] shared address space reclaimed
+QEMU: Terminated
+=== oversized image: slot 512 still out of range ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[disk] modern virtio-blk ready; image has at least 8 MiB
+[disk] scratch sector retained from a previous boot
+[swap] first and last slots passed 4 KiB read/write
+[disk] out-of-range sectors and swap slots rejected
+[smp] hart 0 online in S-mode
+[smp] hart 1 online in S-mode
+[smp] hart 2 online in S-mode
+[sync] atomic and spinlock counters match
+[thread] shared address space ready; refs=2
+[mutex] acquired A
+[mutex] blocked B
+[mutex] handoff A -> B
+[thread] exit A status=0x00 refs=1
+[user] B woke with ownership and read 42
+[thread] exit B status=0x00 refs=0
+[thread] shared address space reclaimed
+QEMU: Terminated
+=== undersized image: rejected without writes ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[panic] assertion failed: sectors >= DISK_SWAP_END && "disk image too small (need at least 8 MiB)" at kernel/disk_test.c:32
+QEMU: Terminated
+=== no image: device discovery fails clearly ===
+[boot] Cortex-Sigma reached S-mode
+[trap] S-mode ecall returned
+[timer] received 3 supervisor interrupts
+[mm] page reuse and zeroing passed
+[vm] Sv39 enabled; alias read/write passed
+[panic] assertion failed: mmio_base != 0 && "virtio-blk device not found" at drivers/virtio_blk.c:122
+QEMU: Terminated
+[host] ch11 disk regression passed
