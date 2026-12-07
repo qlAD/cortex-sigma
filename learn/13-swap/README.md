@@ -34,7 +34,9 @@ python3 -B tests/ch13_paging.py "$run/paging/kernel.elf" "$run/guard/kernel.elf"
   "$run/nx/kernel.elf" | tee "$run/paging.log"
 ```
 
-Read `paging.log`: `resident budget=3`, `all anonymous words verified after paging`, nonzero `in` and `out`, `peak=3`, then physical pages returned. The host compares actual 4 KiB page patterns in changed slots and checks that the file area and scratch stayed intact. The two negatives reject with `(scause, stval) = (13, 0x20016000)` and `(12, 0x20010000)` without altering the disk. Exact eviction counts can depend on access observations; use the verifier's invariants. Only add `--svade` if your QEMU exposes both required CPU properties.
+Read `paging.log`: `resident budget=3`, nonzero `in` and `out`, `peak=3`, both threads exiting with `status=0x00`, and physical pages returned. The host compares actual 4 KiB page patterns in changed slots and checks that the file area and scratch stayed intact. The two negatives reject with `(scause, stval) = (13, 0x20016000)` and `(12, 0x20010000)` without altering the disk. Exact eviction counts can depend on access observations; use the verifier's invariants. Only add `--svade` if your QEMU exposes both required CPU properties.
+
+The original verifier above also expects `all anonymous words verified after paging` as contiguous text, but preemption can interrupt that character-by-character message. If the pinned snapshot fails with just that missing marker, use `python3 "$ref/scripts/learn.py" verify 13` to replay it in an isolated worktree. That replay uses the kernel-reported A exit status (the readback check must pass for A to exit `0x00`) and keeps the disk, counter, cleanup and fault checks. `--tree` instead runs your own tree's verifier as written.
 
 **Exercise:** use the logs and `evict_anon` to explain why `out - in = 3` at the end of the workload before cleanup and why it does not mean there are still three slots leaked after exit. In lesson 17 you'll vary the budget with the benchmark interface introduced there. If the guest prints successful reads but the host finds wrong swap bytes, check PPN/sector conversion before changing the workload.
 

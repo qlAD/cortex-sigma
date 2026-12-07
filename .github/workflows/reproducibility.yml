@@ -22,7 +22,8 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git make \
             gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu \
-            qemu-system-misc gdb-multiarch python3
+            qemu-system-riscv gdb-multiarch python3
+          qemu-system-riscv64 --version
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -35,4 +36,7 @@ jobs:
       - name: Verify the current tree
         run: |
           bash scripts/quickstart.sh --check
-          bash tests/ch16_demo.sh build/ci-regression/logs
+          # The container may run under a different UID than the checkout's owner.
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory \
+            GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE" \
+            bash tests/ch16_demo.sh build/ci-regression/logs

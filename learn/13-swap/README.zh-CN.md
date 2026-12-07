@@ -34,7 +34,9 @@ python3 -B tests/ch13_paging.py "$run/paging/kernel.elf" "$run/guard/kernel.elf"
   "$run/nx/kernel.elf" | tee "$run/paging.log"
 ```
 
-从 `paging.log` 看 `resident budget=3`、`all anonymous words verified after paging`、非零的 `in`/`out`、`peak=3`，最后归还物理页。宿主比对写过的槽里真实的 4 KiB 页图样，并验证文件区和 scratch 不变。两个负例分别是 `(scause, stval) = (13, 0x20016000)`、`(12, 0x20010000)`，镜像不变。不把归档里的换出具体次数当成固定判据。仅在 QEMU 提供所需的两个 CPU 属性时加 `--svade`。
+从 `paging.log` 看 `resident budget=3`、非零的 `in`/`out`、`peak=3`、两个线程都以 `status=0x00` 退出，以及物理页归还。宿主比对写过的槽里真实的 4 KiB 页图样，并验证文件区和 scratch 不变。两个负例分别是 `(scause, stval) = (13, 0x20016000)`、`(12, 0x20010000)`，镜像不变。不把归档里的换出具体次数当成固定判据。仅在 QEMU 提供所需的两个 CPU 属性时加 `--svade`。
+
+上面的原版判定器还要求 `all anonymous words verified after paging` 完整连续，但这条提示逐字符输出，可能被抢占打断。如果固定快照只报缺少这条提示，用 `python3 "$ref/scripts/learn.py" verify 13` 在隔离工作树复跑。复跑以 A 线程的内核退出记录为准（读回校验通过后 A 才能以 `0x00` 退出），仍检查盘面、计数、资源回收和缺页负例。带 `--tree` 则原样运行你自己工作树中的判定器。
 
 **练习：** 对照日志和 `evict_anon`，解释为什么负载完成、尚未清理时 `out - in = 3`，以及为什么这不能说明退出后泄漏了三个槽。第 17 课会用后续引入的基准接口改变预算。来宾读回成功但宿主发现盘面字节不对时，先检查 PPN 和扇区单位，而不是先更改负载。
 

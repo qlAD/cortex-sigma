@@ -14,7 +14,7 @@ import tempfile
 
 # Don't leave import caches next to scripts when invoked directly.
 sys.dont_write_bytecode = True
-from lesson_checks import CHECKS, Lab
+from lesson_checks import CHECKS, Lab, archived_paging_check
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,7 +107,8 @@ def verify(course, numbers, tree):
             commit = git(source, "rev-parse", "HEAD").decode().strip()
             status = git(source, "status", "--short", "--", *SCOPES).decode()
             (result / "revision.log").write_text(f"revision={commit}\n{status}")
-            CHECKS[number](lab)
+            with archived_paging_check(lab, commit if tree is None else None):
+                CHECKS[number](lab)
         print(f"[learn] {number:02} passed", flush=True)
     extra = " (design answers in 19 are self-graded)" if 19 in numbers else ""
     print(f"[learn] {len(numbers)} automatic lesson checks passed{extra}", flush=True)
@@ -141,8 +142,9 @@ def check_chain(course):
         if number > 1:
             diff = patch(course, number)
             (work / f"{number:02}.patch").write_bytes(diff)
-            git(tree, "apply", "--check", "--index", "-", data=diff)
-            git(tree, "apply", "--index", "-", data=diff)
+            # Preserve historical whitespace: the resulting blobs must match the snapshots.
+            git(tree, "apply", "--check", "--index", "--whitespace=nowarn", "-", data=diff)
+            git(tree, "apply", "--index", "--whitespace=nowarn", "-", data=diff)
         expected = git(ROOT, "ls-tree", "-rz", course[number]["snapshot"], "--", *SCOPES)
         actual = git(tree, "ls-files", "-sz", "--", *SCOPES)
         if stage_entries(actual, index=True) != stage_entries(expected, index=False):

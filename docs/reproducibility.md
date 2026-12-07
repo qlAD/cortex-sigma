@@ -11,7 +11,7 @@ The recorded baseline is **x86-64 WSL 2 / Ubuntu 26.04.1 LTS / QEMU 10.2.1 / RIS
 ```bash
 sudo apt update
 sudo apt install -y git make gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu \
-  qemu-system-misc gdb-multiarch python3
+  qemu-system-riscv gdb-multiarch python3
 ```
 
 ## Current tree / 当前源码
