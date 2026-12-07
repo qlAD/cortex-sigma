@@ -1,0 +1,14 @@
+revision=d4067bdf30e4a90452af29552a776ccee74998a4
+host=Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43 arch=x86_64
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.4)
+riscv64-linux-gnu-gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+fixture_sha256=735d0639fdcdee1d0b6223bfa4781ad2068c30e88db01ad343151520faec1f25
+warmups_per_budget=1 samples_per_budget=10
+limit3=/home/qlad/cortex-sigma/build/ch17-l3/kernel.elf sha256=56997a2c429b95730e017031a6c28214fe1b3fcc3dc8795ee0d9e33b3b7eb12f
+limit5=/home/qlad/cortex-sigma/build/ch17-l5/kernel.elf sha256=5f696e71a9840dd3a84552ddf556d15db22ea0716e2f1ed9c7b12097034f7ff2
+working tree changes:
+ M source/Makefile
+ M source/kernel/user.c
+ M source/mm/vm.h
+ M tests/ch13_paging.py
+?? benchmarks/ch17_paging.py
