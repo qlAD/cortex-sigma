@@ -4,5 +4,8 @@
 Thumbs.db
 /build/
 /out/
+/learn/*/build/
+/learn/*/out/
+__pycache__/
 *.o
 *.d

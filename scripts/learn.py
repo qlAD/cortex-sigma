@@ -1,74 +1,51 @@
 #!/usr/bin/env python3
-"""Print lesson references and verify the teaching progression in isolation."""
+"""Compare, verify, or maintain the chapter trees shipped with the Orange Book."""
 
 import argparse
-import io
 import json
-import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
-import tarfile
 import tempfile
 
 # Don't leave import caches next to scripts when invoked directly.
 sys.dont_write_bytecode = True
-from lesson_checks import CHECKS, Lab, archived_paging_check
+from course_trees import SCOPES, PatchRepo, apply_sync, baseline_files, git, plan_sync, tree_files
+from lesson_checks import CHECKS, Lab
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SCOPES = ("source", "tests", "benchmarks")
-GIT_ENV = {"PATH": os.environ.get("PATH", os.defpath), "LC_ALL": "C",
-           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}
-
-
-def git(where, *args, data=None):
-    return subprocess.run(
-        ["git", "-C", where, "-c", f"safe.directory={ROOT}", "-c", "core.hooksPath=/dev/null",
-         "-c", "commit.gpgSign=false", "-c", "user.name=Course Check",
-         "-c", "user.email=check@example.invalid", *args],
-        input=data, stdout=subprocess.PIPE, check=True, env=GIT_ENV,
-    ).stdout
+SOURCE_LESSONS = range(1, 18)
 
 
 def load_course():
     rows = json.loads((ROOT / "learn/course.json").read_text(encoding="utf-8"))
     if len(rows) != 19:
         raise ValueError("course.json must contain 19 lessons")
-    course = {}
     for number, row in enumerate(rows, 1):
-        expected_base = f"{number - 1:02}" if 2 <= number <= 17 else None
-        if not re.fullmatch(rf"{number:02}-[a-z0-9-]+", row["unit"]) or row["base"] != expected_base:
+        keys = {"unit", "title", "reuse"} if number == 19 else {"unit", "title"}
+        if (set(row) != keys or not re.fullmatch(rf"{number:02}-[a-z0-9-]+", row["unit"])
+                or not row["title"]):
             raise ValueError(f"invalid course record for lesson {number:02}")
-        if number == 18:
-            if row["snapshot"] is not None:
-                raise ValueError("the release rehearsal has no kernel snapshot")
-        elif not re.fullmatch(r"[0-9a-f]{40}", row["snapshot"]):
-            raise ValueError(f"lesson {number:02} needs a full commit ID")
-        course[number] = row
-    if course[19]["snapshot"] != course[15]["snapshot"]:
-        raise ValueError("the architecture lesson must use the disk ELF lesson's load")
-    return course
+    if rows[18]["reuse"] != 15:
+        raise ValueError("the architecture lesson must use the disk ELF lesson's workload")
+    return dict(enumerate(rows, 1))
 
 
-def need_commits(*refs):
-    for ref in refs:
-        try:
-            git(ROOT, "cat-file", "-e", f"{ref}^{{commit}}")
-        except subprocess.CalledProcessError as exc:
-            raise ValueError(f"missing course commit {ref}; use a complete clone (git fetch --unshallow "
-                             "if it is shallow)") from exc
-
-
-def patch(course, number):
+def lesson_tree(course, number):
+    if number == 18:
+        raise ValueError("the release rehearsal has no source tree")
     row = course[number]
-    if row["base"] is None:
-        raise ValueError("patches are for lessons 02 through 17; see lesson 01 for the skeleton")
-    before, after = course[int(row["base"])]["snapshot"], row["snapshot"]
-    need_commits(before, after)
-    return git(ROOT, "diff", "--no-ext-diff", "--no-textconv", "--binary", "--full-index",
-               "--src-prefix=a/", "--dst-prefix=b/", before, after, "--", *SCOPES)
+    path = ROOT / "learn" / course[row.get("reuse", number)]["unit"]
+    if not (path / "source").is_dir():
+        raise ValueError(f"lesson {number:02} is missing its source directory: {path}")
+    return path
+
+
+def check_path(path):
+    if any(c.isspace() or c == "," for c in str(path)):
+        raise ValueError("use filesystem paths without whitespace or commas for labs and builds")
 
 
 def workspace():
@@ -80,18 +57,8 @@ def workspace():
     return work
 
 
-def check_path(path):
-    if any(c.isspace() or c == "," for c in str(path)):
-        raise ValueError("use filesystem paths without whitespace or commas for labs and builds")
-
-
 def verify(course, numbers, tree):
-    if tree is None:
-        need_commits(*(course[n]["snapshot"] for n in numbers if n != 18))
     work = workspace()
-    clone = work / "reference"
-    if tree is None and any(n != 18 for n in numbers):
-        git(ROOT, "clone", "--quiet", "--shared", "--no-checkout", "--template=", ROOT, clone)
     for number in numbers:
         row = course[number]
         print(f"[learn] {number:02} {row['title']}", flush=True)
@@ -100,82 +67,132 @@ def verify(course, numbers, tree):
             lab = Lab(ROOT, result)
             lab.run("release", "bash", ROOT / "scripts/release-practice.sh", result)
         else:
-            source = tree if tree is not None else work / f"tree-{number:02}"
-            if tree is None:
-                git(clone, "worktree", "add", "--quiet", "--detach", source, row["snapshot"])
+            source = tree if tree is not None else lesson_tree(course, number)
             lab = Lab(source, result)
-            commit = git(source, "rev-parse", "HEAD").decode().strip()
-            status = git(source, "status", "--short", "--", *SCOPES).decode()
-            (result / "revision.log").write_text(f"revision={commit}\n{status}")
-            with archived_paging_check(lab, commit if tree is None else None):
-                CHECKS[number](lab)
+            note = f"source={source}\n"
+            repo = git(source, "rev-parse", "--show-toplevel", check=False)
+            if repo.returncode == 0:
+                top = Path(repo.stdout.decode().strip())
+                revision = git(top, "rev-parse", "--verify", "HEAD", check=False)
+                if revision.returncode == 0:
+                    note += f"revision={revision.stdout.decode().strip()}\n"
+                note += git(top, "status", "--short", "--", *(source / s for s in SCOPES)).stdout.decode()
+            (result / "revision.log").write_text(note, encoding="utf-8")
+            CHECKS[number](lab)
         print(f"[learn] {number:02} passed", flush=True)
     extra = " (design answers in 19 are self-graded)" if 19 in numbers else ""
     print(f"[learn] {len(numbers)} automatic lesson checks passed{extra}", flush=True)
 
 
-def stage_entries(output, *, index):
-    entries = {}
-    for record in output.split(b"\0"):
-        if not record:
-            continue
-        header, filename = record.split(b"\t", 1)
-        fields = header.split()
-        entries[filename] = (fields[0], fields[1 if index else 2])
-    return entries
+def patch(course, number):
+    with tempfile.TemporaryDirectory(prefix="cortex-patch-") as work:
+        repo = PatchRepo(Path(work))
+        before = repo.stage(tree_files(lesson_tree(course, number - 1)))
+        after = repo.stage(tree_files(lesson_tree(course, number)))
+        return repo.diff(before, after)
 
 
 def check_chain(course):
-    """Apply the handout diffs in a genuinely new learner repository."""
-    need_commits(*(course[n]["snapshot"] for n in range(1, 18)))
+    """Exercise the exported diffs against the 01 skeleton, not against Git history."""
     work = workspace()
-    tree = work / "learner"
-    tree.mkdir()
-    git(tree, "init", "--quiet", "-b", "main", "--template=")
-    seed = git(ROOT, "archive", course[1]["snapshot"], ".gitignore", *SCOPES)
-    with tarfile.open(fileobj=io.BytesIO(seed)) as archive:
-        archive.extractall(tree, filter="data")
-    git(tree, "add", ".gitignore", *SCOPES)
-    git(tree, "commit", "--quiet", "-m", "Lesson 01: course skeleton")
-    git(tree, "switch", "--quiet", "-c", "develop")
-    for number in range(1, 18):
-        if number > 1:
-            diff = patch(course, number)
+    learner = work / "learner"
+    learner.mkdir()
+    repo = PatchRepo(learner)
+    starter = lesson_tree(course, 1)
+    (learner / ".gitignore").write_bytes((starter / ".gitignore").read_bytes())
+    seed = tree_files(starter)
+    trees = [repo.stage(tree_files(lesson_tree(course, number))) for number in SOURCE_LESSONS]
+    current = repo.stage(seed)
+    for number, expected in enumerate(trees, 1):
+        if current != expected:
+            diff = repo.diff(current, expected)
             (work / f"{number:02}.patch").write_bytes(diff)
-            # Preserve historical whitespace: the resulting blobs must match the snapshots.
-            git(tree, "apply", "--check", "--index", "--whitespace=nowarn", "-", data=diff)
-            git(tree, "apply", "--index", "--whitespace=nowarn", "-", data=diff)
-        expected = git(ROOT, "ls-tree", "-rz", course[number]["snapshot"], "--", *SCOPES)
-        actual = git(tree, "ls-files", "-sz", "--", *SCOPES)
-        if stage_entries(actual, index=True) != stage_entries(expected, index=False):
-            raise ValueError(f"lesson {number:02} differs from its reference tree")
-        if number > 1:
-            git(tree, "commit", "--quiet", "-m", f"Lesson {number:02}: {course[number]['title']}")
+            git(learner, "apply", "--index", "--whitespace=nowarn", "-", data=diff)
+            current = repo.write_tree()
+        if current != expected:
+            raise ValueError(f"lesson {number:02} differs from its reference files")
         print(f"[learn] {number:02} patch chain matches reference files", flush=True)
     print("[learn] blank-to-17 patch chain passed", flush=True)
+
+
+def propagate(course, args):
+    if any(target <= args.lesson for target in args.to):
+        raise ValueError("synchronization targets must be later source lessons")
+    source = lesson_tree(course, args.lesson)
+    before = baseline_files(ROOT, source, args.base)
+    after = tree_files(source)
+    changes = {name: (before.get(name), after.get(name)) for name in before.keys() | after.keys()
+               if before.get(name) != after.get(name)}
+    if args.path:
+        selected = {}
+        for raw in args.path:
+            path = PurePosixPath(raw)
+            if path.is_absolute() or not path.parts or path.parts[0] not in SCOPES or ".." in path.parts:
+                raise ValueError(f"--path must be relative to the chapter and within {', '.join(SCOPES)}")
+            matches = {name: change for name, change in changes.items()
+                       if path == PurePosixPath(name) or path in PurePosixPath(name).parents}
+            if not matches:
+                raise ValueError(f"no changes from {args.base} under {path}")
+            selected.update(matches)
+        changes = selected
+    if not changes:
+        print(f"[learn] no chapter changes from {args.base}")
+        return 0
+
+    blocked = False
+    with tempfile.TemporaryDirectory(prefix="cortex-sync-") as work:
+        for number in sorted(set(args.to)):
+            target = lesson_tree(course, number)
+            pending, conflicts = plan_sync(Path(work), target, changes)
+            if conflicts:
+                blocked = True
+                print(f"[learn] {number:02} left unchanged; conflicting paths:")
+                for name in conflicts:
+                    print(f"  {name}")
+            elif pending:
+                if args.apply:
+                    apply_sync(target, pending)
+                print(f"[learn] {number:02} {'updated' if args.apply else 'would update'}:")
+                for name in pending:
+                    print(f"  {name}")
+            else:
+                print(f"[learn] {number:02} already matches the selected change")
+    if not args.apply:
+        print("[learn] preview only; use --apply to update non-conflicting chapters")
+    return int(blocked)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("list", help="list lesson paths and snapshot commits")
-    commands.add_parser("chain", help="verify all reference patches in a new repository")
-    patch_parser = commands.add_parser("patch", help="write a reference patch to stdout")
+    commands.add_parser("list", help="list lesson paths in this checkout")
+    commands.add_parser("chain", help="check that the on-demand patches compose from lesson 01")
+    patch_parser = commands.add_parser("patch", help="compare one lesson with its predecessor")
     patch_parser.add_argument("lesson", type=int, choices=range(2, 18), metavar="02–17")
-    check = commands.add_parser("verify", help="run one lesson's checks or the complete course")
+    check = commands.add_parser("verify", help="check one lesson or the complete course")
     check.add_argument("lesson", nargs="?", type=int, choices=range(1, 20), metavar="01–19")
     check.add_argument("--all", action="store_true")
-    check.add_argument("--tree", type=Path, help="check a learner's existing Git working tree")
+    check.add_argument("--tree", type=Path, help="check a learner's own tree containing source/")
+    sync = commands.add_parser("propagate", help="preview/apply a chapter fix in selected later lessons")
+    sync.add_argument("lesson", type=int, choices=range(1, 17), metavar="SOURCE")
+    sync.add_argument("--to", type=int, nargs="+", choices=range(2, 18), required=True, metavar="TARGET")
+    sync.add_argument("--base", default="HEAD", help="local Git revision before the fix (default: HEAD)")
+    sync.add_argument("--path", action="append", help="limit the fix to this file or directory (repeatable)")
+    sync.add_argument("--apply", action="store_true", help="update non-conflicting targets (default: preview)")
     args = parser.parse_args()
     try:
         course = load_course()
         if args.command == "list":
-            for row in course.values():
-                print(f"{row['unit']:<19} {row['snapshot'] or 'local rehearsal':<40}  {row['title']}")
+            for number, row in course.items():
+                path = (lesson_tree(course, number).relative_to(ROOT) if number != 18
+                        else Path("scripts/release-practice.sh"))
+                print(f"{row['unit']:<19} {str(path):<30} {row['title']}")
         elif args.command == "patch":
             sys.stdout.buffer.write(patch(course, args.lesson))
         elif args.command == "chain":
             check_chain(course)
+        elif args.command == "propagate":
+            return propagate(course, args)
         else:
             if args.all == (args.lesson is not None):
                 check.error("give one lesson number or --all")
@@ -184,10 +201,12 @@ def main():
             tree = args.tree.resolve(strict=True) if args.tree else None
             if tree:
                 check_path(tree)
-                if not tree.is_dir() or git(tree, "rev-parse", "--show-toplevel").decode().strip() != str(tree):
-                    check.error("--tree must name the root of a Git working tree")
+                if not (tree / "source").is_dir():
+                    check.error("--tree must name a chapter or learner directory containing source/")
             verify(course, list(course) if args.all else [args.lesson], tree)
-    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+    except (ValueError, OSError, subprocess.SubprocessError, TypeError, KeyError) as exc:
+        if isinstance(exc, subprocess.CalledProcessError) and exc.stderr:
+            print(exc.stderr.decode(errors="replace").strip(), file=sys.stderr)
         print(f"[learn] {exc}", file=sys.stderr)
         return 1
     return 0
