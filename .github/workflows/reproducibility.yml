@@ -26,13 +26,18 @@ jobs:
           qemu-system-riscv64 --version
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
-      - name: Verify the teaching progression
+      - name: Check book structure and chapter tooling
         run: |
           python3 tests/check_learning_docs.py
+          python3 tests/test_learning_tools.py
           python3 scripts/learn.py chain
-          python3 scripts/learn.py verify --all
+      - name: Verify chapter references without Git history
+        run: |
+          course=$(mktemp -d)
+          cp -R learn scripts "$course/"
+          python3 "$course/scripts/learn.py" verify --all
       - name: Verify the current tree
         run: |
           bash scripts/quickstart.sh --check

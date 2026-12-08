@@ -1,4 +1,4 @@
-"""Check the course's local navigation and that both languages run the same labs."""
+"""Keep the Orange Book, its 19 chapter anchors, and the reference paths aligned."""
 
 from functools import cache
 import json
@@ -8,31 +8,36 @@ from urllib.parse import unquote
 
 
 ROOT = Path(__file__).resolve().parents[1]
+BOOK = ROOT / "Cortex-Σ 从零到一橙皮书.md"
 LINK = re.compile(r"\[[^\]\n]+\]\((?:<([^>\n]+)>|([^\s)\n]+))\)")
-FENCE = re.compile(r"^```([^\n]*)\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
+FENCE = re.compile(r"^```[^\n]*\n.*?^```[ \t]*$", re.MULTILINE | re.DOTALL)
 
 
 @cache
-def read(path):
-    return path.read_text(encoding="utf-8")
+def prose(path):
+    return FENCE.sub("", path.read_text(encoding="utf-8"))
 
 
 @cache
 def anchors(path):
-    text = FENCE.sub("", read(path))
-    found = set(re.findall(r'<a\s+id="([^"]+)"', text))
+    text = prose(path)
+    explicit = re.findall(r'<a\s+id="([^"]+)"', text)
+    assert len(explicit) == len(set(explicit)), f"{path.relative_to(ROOT)}: duplicate explicit anchors"
+    found = set(explicit)
     for title in re.findall(r"^#{1,6} (.+)$", text, re.MULTILINE):
-        title = re.sub(r"[^\w\- ]", "", title.lower())
-        found.add(title.replace(" ", "-"))
+        slug = re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+        # GitHub suffixes repeated heading slugs; explicit IDs above are stable.
+        candidate = slug
+        index = 1
+        while candidate in found:
+            candidate = f"{slug}-{index}"
+            index += 1
+        found.add(candidate)
     return found
 
 
-def code(path):
-    return [(lang, body) for lang, body in FENCE.findall(read(path)) if lang in {"bash", "gdb"}]
-
-
 def check_links(path):
-    for match in LINK.finditer(FENCE.sub("", read(path))):
+    for match in LINK.finditer(prose(path)):
         url = match[1] or match[2]
         if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", url):
             continue
@@ -44,29 +49,33 @@ def check_links(path):
 
 
 def main():
-    readme = ROOT / "README.md"
-    chinese = ROOT / "README.zh-CN.md"
-    assert code(readme) == code(chinese), "quickstart commands differ by language"
-    paths = [readme, chinese, ROOT / "CONTRIBUTING.md", ROOT / "docs/reproducibility.md",
-             ROOT / "docs/launch-checklist.md", ROOT / "learn/README.md", ROOT / "learn/README.zh-CN.md"]
-    course = json.loads(read(ROOT / "learn/course.json"))
-    assert len(course) == 19, "expected all 19 lessons"
-    book = ROOT / "Cortex-Σ 从零到一橙皮书.md"
-    for i, lesson in enumerate(course, 1):
-        folder = ROOT / "learn" / lesson["unit"]
-        en, zh = folder / "README.md", folder / "README.zh-CN.md"
-        assert len(code(en)) >= 1 and code(en) == code(zh), f"lesson {i:02}: command blocks differ or are absent"
-        for name, page in (("README.md", en), ("README.zh-CN.md", zh)):
-            assert f"{lesson['unit']}/{name}" in read(ROOT / "learn" / name), f"lesson {i:02}: not in index"
-            assert f"#lab-ch{i:02}" in read(page), f"lesson {i:02}: missing optional book link"
-            sha = lesson["snapshot"]
-            if sha and i != 1:
-                assert sha in read(page), f"lesson {i:02}: missing pinned snapshot"
-                assert sha[:7] in read(book), f"lesson {i:02}: snapshot drift from book"
-        paths.extend([en, zh])
+    paths = [ROOT / "README.md", BOOK, ROOT / "CONTRIBUTING.md", *(ROOT / "docs").glob("*.md")]
+    course = json.loads((ROOT / "learn/course.json").read_text(encoding="utf-8"))
+    assert len(course) == 19, "expected all 19 chapters"
+    assert not list((ROOT / "learn").rglob("README*.md")), "keep teaching material in the Orange Book"
+    chapter_index = prose(BOOK).split('<a id="chapter-index"></a>', 1)[1].split(
+        '<a id="historical-snapshots"></a>', 1
+    )[0]
+    for i, chapter in enumerate(course, 1):
+        folder = ROOT / "learn" / chapter["unit"]
+        assert f"lab-ch{i:02}" in anchors(BOOK) and f"verify-ch{i:02}" in anchors(BOOK)
+        entry = next((line for line in chapter_index.splitlines() if f"](#lab-ch{i:02})" in line), "")
+        assert f"](#verify-ch{i:02})" in entry, f"chapter {i:02}: missing index or check link"
+        if i == 18:
+            assert not folder.exists() and "(scripts/release-practice.sh)" in entry
+        elif i == 19:
+            assert not folder.exists() and chapter["reuse"] == 15
+            assert f"(learn/{course[14]['unit']}/)" in entry
+        else:
+            assert f"({folder.relative_to(ROOT).as_posix()}/)" in entry
+            if i == 1:
+                assert (folder / ".gitignore").is_file(), "lesson 01 needs the starter ignore rules"
+                assert all((folder / name / ".gitkeep").is_file() for name in ("source", "tests", "benchmarks"))
+            else:
+                assert (folder / "source/Makefile").is_file(), f"chapter {i:02}: missing chapter Makefile"
     for path in paths:
         check_links(path)
-    print("[learn] 19 paired lesson pages, shared commands and local links passed")
+    print("[learn] Orange Book links, 19 chapter anchors and reference paths passed")
 
 
 if __name__ == "__main__":

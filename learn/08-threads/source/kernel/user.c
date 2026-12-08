@@ -1,0 +1,198 @@
+#include "user.h"
+#include "trap.h"
+#include "panic.h"
+#include "../abi/syscall.h"
+#include "../drivers/uart.h"
+#include "../mm/page.h"
+#include "../mm/vm.h"
+
+enum { THREAD_COUNT = 2 };
+enum thread_state { READY, RUNNING, EXITED };
+
+struct address_space {
+    unsigned long *root;
+    unsigned int refs;
+};
+
+struct thread {
+    struct trap_frame frame;
+    unsigned long pc;
+    unsigned long stack_va;
+    struct address_space *space;
+    unsigned int id;
+    enum thread_state state;
+};
+
+static struct address_space shared_space;
+static struct thread threads[THREAD_COUNT];
+static struct thread *current;
+
+extern const unsigned char user_image_start[];
+extern const unsigned char user_image_end[];
+extern _Noreturn void user_enter(unsigned long entry, unsigned long stack_top,
+                                 unsigned long id);
+
+static void space_init(struct address_space *space)
+{
+    unsigned char *code = page_alloc();
+    void *data = page_alloc();
+    unsigned long size = (unsigned long)user_image_end -
+                         (unsigned long)user_image_start;
+    KASSERT(code != 0 && data != 0);
+    KASSERT(size > 0 && size <= PAGE_SIZE);
+
+    for (unsigned long i = 0; i < size; ++i) {
+        code[i] = user_image_start[i];
+    }
+
+    space->root = vm_space_create();
+    vm_space_map_user(space->root, USER_TEXT_VA, code, 1);
+    vm_space_map_user(space->root, USER_SHARED_VA, data, 0);
+}
+
+static void thread_init(struct thread *thread, struct address_space *space,
+                        unsigned int id, unsigned long stack_va)
+{
+    void *stack = page_alloc();
+    KASSERT(stack != 0 && space->root != 0);
+    KASSERT(space->refs < THREAD_COUNT);
+    vm_space_map_user(space->root, stack_va, stack, 0);
+
+    thread->pc = USER_TEXT_VA;
+    thread->stack_va = stack_va;
+    thread->frame.a[0] = id;
+    thread->frame.user_sp = stack_va + PAGE_SIZE;
+    thread->frame.from_user = 1;
+    thread->id = id;
+    thread->space = space;
+    thread->state = READY;
+    ++space->refs;
+}
+
+static unsigned int space_put(struct address_space *space)
+{
+    KASSERT(space->root != 0 && space->refs > 0);
+    --space->refs;
+
+    if (space->refs == 0) {
+        unsigned long *released = space->root;
+        vm_activate(0);
+        vm_space_destroy(released);
+        space->root = 0;
+
+        void *probe = page_alloc();
+        KASSERT(probe == released);
+        page_free(probe);
+    }
+    return space->refs;
+}
+
+static void copy_frame(struct trap_frame *destination,
+                       const struct trap_frame *source)
+{
+    unsigned char *out = (unsigned char *)destination;
+    const unsigned char *in = (const unsigned char *)source;
+
+    for (unsigned long i = 0; i < sizeof(*source); ++i) {
+        out[i] = in[i];
+    }
+}
+
+static struct thread *pick_next(void)
+{
+    for (unsigned int distance = 1; distance <= THREAD_COUNT; ++distance) {
+        struct thread *candidate =
+            &threads[(current->id + distance) % THREAD_COUNT];
+        if (candidate->state == READY) {
+            return candidate;
+        }
+    }
+    return 0;
+}
+
+static unsigned long resume(struct trap_frame *frame, struct thread *next)
+{
+    KASSERT(next != 0 && next->space != 0);
+
+    current = next;
+    next->state = RUNNING;
+    vm_activate(next->space->root);
+    copy_frame(frame, &next->frame);
+    return next->pc;
+}
+
+static unsigned long finish(struct trap_frame *frame, unsigned int status)
+{
+    static const char hex[] = "0123456789abcdef";
+    struct address_space *space = current->space;
+    KASSERT(space != 0);
+
+    current->state = EXITED;
+    vm_space_unmap_stack(space->root, current->stack_va);
+    current->space = 0;
+    unsigned int remaining = space_put(space);
+
+    uart_puts("[thread] exit ");
+    uart_putc((char)('A' + current->id));
+    uart_puts(" status=0x");
+    uart_putc(hex[status >> 4]);
+    uart_putc(hex[status & 0xfu]);
+    uart_puts(" refs=");
+    uart_putc((char)('0' + remaining));
+    uart_puts("\n");
+
+    struct thread *next = pick_next();
+    if (next != 0) {
+        return resume(frame, next);
+    }
+
+    KASSERT(shared_space.refs == 0 && shared_space.root == 0);
+    uart_puts("[thread] shared address space reclaimed\n");
+    for (;;) {
+        __asm__ volatile ("wfi");
+    }
+}
+
+_Noreturn void user_run(void)
+{
+    space_init(&shared_space);
+    thread_init(&threads[0], &shared_space, 0, USER_STACK_A_VA);
+    thread_init(&threads[1], &shared_space, 1, USER_STACK_B_VA);
+    KASSERT(shared_space.refs == THREAD_COUNT);
+    __asm__ volatile ("fence.i" ::: "memory");
+
+    current = &threads[0];
+    current->state = RUNNING;
+    vm_activate(current->space->root);
+    uart_puts("[thread] shared address space ready; refs=2\n");
+    user_enter(current->pc, current->frame.user_sp, current->id);
+}
+
+unsigned long user_syscall(struct trap_frame *frame, unsigned long next_pc)
+{
+    unsigned int value = frame->a[0] & 0xffu;
+
+    switch (frame->a[7]) {
+    case ABI_SYS_PUTCHAR:
+        if (value == '\n') {
+            uart_putc('\r');
+        }
+        uart_putc((char)value);
+        frame->a[0] = 0;
+        return next_pc;
+
+    case ABI_SYS_YIELD:
+        frame->a[0] = 0;
+        copy_frame(&current->frame, frame);
+        current->pc = next_pc;
+        current->state = READY;
+        return resume(frame, pick_next());
+
+    case ABI_SYS_EXIT:
+        return finish(frame, value);
+
+    default:
+        frame->a[0] = (unsigned long)-ABI_ENOSYS;
+        return next_pc;
+    }
+}
