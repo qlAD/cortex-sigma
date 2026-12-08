@@ -1,0 +1,9 @@
+#ifndef CORTEX_ABI_SYSCALL_H
+#define CORTEX_ABI_SYSCALL_H
+
+#define ABI_SYS_PUTCHAR 1
+#define ABI_SYS_EXIT 2
+#define ABI_SYS_YIELD 3
+#define ABI_ENOSYS 38
+
+#endif

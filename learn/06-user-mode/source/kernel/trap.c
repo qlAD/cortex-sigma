@@ -1,0 +1,114 @@
+#include "trap.h"
+#include "panic.h"
+#include "../drivers/uart.h"
+#include "user.h"
+
+enum {
+    CAUSE_U_ECALL  = 8,
+    CAUSE_S_ECALL = 9,
+    CAUSE_S_TIMER = 5,
+    SSTATUS_SIE = 1u << 1,
+    SIE_STIE = 1u << 5,
+    TIMER_INTERVAL = 1000000,
+    TIMER_LIMIT = 3,
+};
+
+#define SCAUSE_INTERRUPT (1ul << 63)
+
+extern void s_trap_entry(void);
+
+static volatile unsigned int ecall_count;
+static volatile unsigned int ticks;
+static unsigned long timer_deadline;
+
+static unsigned long read_time(void)
+{
+    unsigned long now;
+    __asm__ volatile ("rdtime %0" : "=r"(now));
+    return now;
+}
+
+static void arm_timer(unsigned long now)
+{
+    timer_deadline = now + TIMER_INTERVAL;
+    __asm__ volatile ("csrw 0x14d, %0" :: "r"(timer_deadline) : "memory");
+}
+
+void trap_init(void)
+{
+    __asm__ volatile ("csrw sscratch, zero" ::: "memory");
+    __asm__ volatile ("csrw stvec, %0" :: "r"(s_trap_entry) : "memory");
+}
+
+void trap_self_test(void)
+{
+    unsigned int before = ecall_count;
+    __asm__ volatile ("ecall" ::: "memory");
+    KASSERT(ecall_count == before + 1);
+}
+
+void timer_demo_start(void)
+{
+    arm_timer(read_time());
+    __asm__ volatile ("csrs sie, %0" :: "r"((unsigned long)SIE_STIE) : "memory");
+    __asm__ volatile ("csrs sstatus, %0" :: "r"((unsigned long)SSTATUS_SIE) : "memory");
+}
+
+unsigned int timer_demo_ticks(void)
+{
+    return ticks;
+}
+
+static void print_csr(const char *name, unsigned long value)
+{
+    static const char digits[] = "0123456789abcdef";
+
+    uart_puts(name);
+    uart_puts("0x");
+    for (int shift = 60; shift >= 0; shift -= 4) {
+        uart_putc(digits[(value >> shift) & 0xful]);
+    }
+    uart_puts("\n");
+}
+
+void s_trap_dispatch(struct trap_frame *frame)
+{
+    unsigned long cause;
+    unsigned long pc;
+    unsigned long value;
+    __asm__ volatile ("csrr %0, scause" : "=r"(cause));
+    __asm__ volatile ("csrr %0, sepc" : "=r"(pc));
+    
+    if (cause == CAUSE_U_ECALL && frame->from_user != 0) {
+        __asm__ volatile ("csrw sepc, %0" :: "r"(pc + 4) : "memory");
+        user_syscall(frame);
+        return;
+    }
+
+    if (cause == CAUSE_S_ECALL) {
+        ++ecall_count;
+        __asm__ volatile ("csrw sepc, %0" :: "r"(pc + 4) : "memory");
+        return;
+    }
+
+    if (cause == (SCAUSE_INTERRUPT | CAUSE_S_TIMER)) {
+        unsigned long now = read_time();
+
+        if (now >= timer_deadline) {
+            ++ticks;
+            if (ticks == TIMER_LIMIT) {
+                __asm__ volatile ("csrc sie, %0"
+                                  :: "r"((unsigned long)SIE_STIE) : "memory");
+            } else {
+                arm_timer(now);
+            }
+        }
+        return;
+    }
+
+    __asm__ volatile ("csrr %0, stval" : "=r"(value));
+    print_csr("[trap] scause=", cause);
+    print_csr("[trap] sepc=", pc);
+    print_csr("[trap] stval=", value);
+    panic_at(__FILE__, __LINE__, "unexpected S-mode trap");
+}

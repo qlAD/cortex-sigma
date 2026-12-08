@@ -1,6 +1,5 @@
-"""Lesson-specific checks; historical disk checks stay in their own snapshots."""
+"""Lesson-specific checks for the Orange Book's chapter source trees."""
 
-from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
@@ -111,6 +110,10 @@ class Lab:
 
 
 def check_tools(lab):
+    if not (lab.source / ".gitignore").is_file() or not all(
+        (lab.source / name).is_dir() for name in ("source", "tests", "benchmarks")
+    ):
+        raise ValueError("lesson 01 needs the starter .gitignore and source/, tests/, benchmarks/")
     versions = (lab.run(f"tool-{i}", *tool).splitlines()[0] for i, tool in enumerate(TOOLS))
     text = "\n".join(versions)
     (lab.results / "versions.log").write_text(text + "\n")
@@ -205,35 +208,6 @@ def check_disk(lab):
 
 def check_filesystem(lab):
     lab.python("filesystem", "tests/ch12_fs.py", lab.build("filesystem", FS_DEMO=1))
-
-
-@contextmanager
-def archived_paging_check(lab, snapshot):
-    # Only these two pinned runs use this legacy verifier against the known workload.
-    if snapshot not in {"f9b9b26e830f950eed09e41ab2498cd7b80e73b3",
-                        "d4067bdf30e4a90452af29552a776ccee74998a4"}:
-        yield
-        return
-
-    verifier = lab.source / "tests/ch13_paging.py"
-    original = verifier.read_bytes()
-    user_message = b'                   "[user] all anonymous words verified after paging",\n'
-    markers = (b'    for marker in ("[fs] mounted existing CortexFS v1",\n' + user_message +
-               b'                   "[paging] resident=0 slots=0; physical pages returned",\n'
-               b'                   "[thread] exit A status=0x00", "[thread] exit B status=0x00"):\n')
-    if original.count(markers) != 1:
-        raise ValueError(f"unexpected archived paging verifier: {verifier}")
-
-    # A exits nonzero if user_paging_test fails. Its PUTCHAR message can be split by
-    # preemption, so keep the exit checks and omit only the redundant text assertion.
-    note = "Archived paging: dropped the contiguous user message check; retaining exit, counter, disk and fault checks"
-    (lab.results / "compatibility.log").write_text(note + "\n", encoding="utf-8")
-    print(f"[learn] {note}", flush=True)
-    try:
-        verifier.write_bytes(original.replace(markers, markers.replace(user_message, b""), 1))
-        yield
-    finally:
-        verifier.write_bytes(original)
 
 
 def check_swap(lab):

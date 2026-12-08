@@ -5,7 +5,7 @@ about: Report a lesson, build, or QEMU result that differs from the documented r
 
 ### Entry / 入口
 
-Lesson number or quickstart; historical snapshot, your own tree, or current version? / 课号或快速体验；历史快照、自己的树，还是当前版？
+Lesson number or quickstart; chapter reference, your own tree, or final kernel? / 章号或快速体验；章节参考源码、自己的树，还是最终版？
 
 ### Environment and revision / 环境和版本
 
