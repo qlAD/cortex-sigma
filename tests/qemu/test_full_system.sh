@@ -14,11 +14,16 @@ mkdir -p build
 work=$(mktemp -d "$PWD/build/system-XXXXXX")
 export PYTHONDONTWRITEBYTECODE=1
 
+# Containers often run as a UID that does not own the mounted checkout.
+repo_git() {
+    git -c safe.directory="$PWD" "$@"
+}
+
 {
-    printf 'revision=%s\n' "$(git rev-parse HEAD)"
+    printf 'revision=%s\n' "$(repo_git rev-parse HEAD)"
     printf 'workdir=%s\n' "$work"
     printf 'working tree changes in source/tests:\n'
-    git status --short -- source tests
+    repo_git status --short -- source tests
     riscv64-linux-gnu-gcc --version | sed -n '1p'
     qemu-system-riscv64 --version | sed -n '1p'
     gdb-multiarch --version | sed -n '1p'
