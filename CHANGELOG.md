@@ -4,7 +4,7 @@ All notable project changes are recorded here. The course's historical evidence
 keeps its own commit identifiers; this file records project-level structure and
 release notes.
 
-## Unreleased
+## 1.2.0 - 2026-12-11
 
 ### Changed
 
