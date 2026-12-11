@@ -35,13 +35,13 @@ printf 'Run directory: %s\n' "$work"
 build=(make --no-print-directory -C "$repo/source" "BUILD=$work"
        CPUS=3 SHELL_DEMO=1 FS_DEMO=1 FILE_DEMO=0 PAGING_DEMO=0
        CROSS_COMPILE=riscv64-linux-gnu- QEMU=qemu-system-riscv64 QEMU_CPU=rv64,sstc=true)
-if ! "${build[@]}" "$work/kernel.elf" shell-app >"$work/build.log" 2>&1; then
+if ! "${build[@]}" "$work/kernel.elf" disk-app >"$work/build.log" 2>&1; then
     tail -n 20 "$work/build.log" >&2
     printf 'Full build log: %s\n' "$work/build.log" >&2
     exit 1
 fi
 
-fixture=(python3 -B "$repo/tests/ch15_shell.py" "$work/shell-app.elf")
+fixture=(env "PYTHONPATH=$repo" python3 -B -m tests.qemu.test_shell "$work/disk-app.elf")
 if [[ $mode == check ]]; then
     exec "${fixture[@]}" --kernel "$work/kernel.elf"
 fi

@@ -1,0 +1,7 @@
+# Default owners for everything in the repository.
+* @qlAD
+
+# Book and course content need an explicit review before release.
+/book/ @qlAD
+/course/ @qlAD
+/docs/course/ @qlAD

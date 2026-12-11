@@ -1,0 +1,31 @@
+Cortex-Σ documentation license
+================================
+
+The Orange Book under `book/src/` (including generated Markdown and HTML
+representations produced from it) and the project documentation files
+`README.md`, `README.zh-CN.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+`SECURITY.md`, `CHANGELOG.md`, and the Markdown files under `docs/` are
+licensed under the Creative Commons Attribution-ShareAlike 4.0 International
+License (CC BY-SA 4.0).
+
+License deed:    https://creativecommons.org/licenses/by-sa/4.0/
+Legal code:      https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+You are free to share and adapt this material for any purpose, provided you
+give appropriate credit, link to the license, indicate whether changes were
+made, and distribute your contributions under the same license.
+
+Suggested attribution:
+  "Cortex-Σ 从零到一橙皮书, Cortex-Σ contributors,
+   https://github.com/qlAD/cortex-sigma, CC BY-SA 4.0."
+
+The license does not apply to:
+
+- source code under `source/`, `tools/`, `tests/`, `scripts/`, `course/`, or
+  `benchmarks/`, which is licensed under the MIT License in `LICENSE`;
+- third-party material listed in `docs/third-party-notices.md`;
+- course administrative records under `docs/course/`, which are provided for
+  reference only and are not licensed for redistribution.
+
+No warranty is provided. The licensor is not liable for any use of the
+material.

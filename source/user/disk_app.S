@@ -1,4 +1,4 @@
-#include "../abi/syscall.h"
+#include "abi/syscall.h"
     .section .text.app, "ax", @progbits
     .globl _disk_start
 _disk_start:

@@ -1,34 +1,110 @@
-# 贡献与反馈
+# Contributing
 
-## 报告复现问题
+## Report a reproduction problem
 
-先说明入口：**橙皮书参考章**、**自己的实现**，还是**根目录快速体验**。它们可能使用不同的 Makefile 和通过标记。
+First say which entry point you used: **an Orange Book lesson**, **your own
+implementation**, or **the root quickstart**. They may use different Makefiles
+and success markers.
 
-1. 查[橙皮书](<Cortex-Σ 从零到一橙皮书.md#chapter-index>)和[复现指南](docs/reproducibility.md)，用新的构建目录和一次性镜像重试。
-2. 提供章号、项目版本（有 Git 时附 `git rev-parse HEAD`）、宿主/WSL、QEMU 和交叉 GCC 版本、确切命令、预期与实际结果。说明是否改过源码；附最小的相关日志。
-3. 删除凭据、隐私路径和个人信息。不要上传真实磁盘镜像、没有分发权的团队报告或证据。仓库公开不等于授权再分发，参见[许可说明](docs/third-party-notices.md)。
+1. Read the [Orange Book](book/src/README.md) and the
+   [reproducibility guide](docs/reproducibility.md); retry with a new build
+   directory and a disposable image.
+2. Include the lesson, project revision (`git rev-parse HEAD` when available),
+   host/WSL version, QEMU and cross-GCC versions, exact command, expected and
+   actual results. Say whether you edited sources, and attach the smallest
+   useful log.
+3. Remove credentials, private paths, and personal information. Do not upload
+   real disks, team reports you may not redistribute, or evidence you lack
+   rights to share.
 
-## 修改课程
+## Edit a lesson
 
-直接编辑 `learn/NN-*/` 的源码或测试。只有步骤、输出、解释或验收标准变更时，才同时改橙皮书对应章节。一般修正不改 `course.json`，也不为章节写 README。
+Edit the reference source or tests under `course/lessons/NN-*/`. Update the
+corresponding file under `book/src/lessons/` only when steps, output,
+explanations, or acceptance criteria change. Ordinary fixes do not edit
+`course/manifest.json`, and no lesson gets its own README.
 
 ```bash
-python3 tests/check_learning_docs.py
-python3 scripts/learn.py verify 05       # 检查刚编辑的第 5 章
-python3 scripts/learn.py patch 05        # 查看第 4→5 章的教学差异
+make test                         # tooling tests
+python3 -m tools.course verify 05 # check the chapter you edited
+python3 -m tools.course patch 05  # teaching diff from chapter 4 to 5
 ```
 
-`patch 05` **不是**这一次修复的差异。如果后续课也有同一个 bug，用 `propagate` 只同步本次修复。它以本地 `HEAD` 为修前基准，读取源章当前工作区（含未暂存改动）；把有关路径用 `--path` 限定住，不要把其他未提交的改动带过去。已提交修复时，用 `--base` 指定包含源章目录、尚未修复的提交，不需要远程历史。
+`patch 05` is **not** the diff of your edit. If a later lesson shares the same
+bug, use `propagate`; it reads the current working tree of the source lesson
+against a local baseline commit.
 
 ```bash
-# 先预览；只选择确实需要相同修复的后续章。
-python3 scripts/learn.py propagate 05 --to 06 08 --path source/mm/vm.c
-# 审阅预览后应用：只更新能干净合并的章节，保留目标章其他改动。
-python3 scripts/learn.py propagate 05 --to 06 08 --path source/mm/vm.c --apply
-python3 scripts/learn.py verify 06
-python3 scripts/learn.py verify 08
+# Preview first; select only later lessons that really need the same fix.
+python3 -m tools.course propagate 05 --to 06 08 --path source/mm/swap.c
+# Review, then apply only clean merges.
+python3 -m tools.course propagate 05 --to 06 08 --path source/mm/swap.c --apply
+python3 -m tools.course verify 06
+python3 -m tools.course verify 08
 ```
 
-默认只预览。章内如有冲突，该章保持原样，脚本列出路径并返回非零；显式使用 `--apply` 时，其他无冲突章仍可更新。检查合并后的源码和 `git diff`：文本合并成功不代表行为正确。只改本章的教学或测试时不必同步后续章。`verify NN --tree /path/to/learner` 验收的是读者自己的实现，不会碰参考源码。
+Preview is the default. A conflicting lesson is left untouched and the command
+exits non-zero; with explicit `--apply`, other clean lessons still update. Review
+the merged source and `git diff`: a textual merge is not proof of correctness.
+`verify NN --tree /path/to/learner` checks a reader's own implementation.
 
-修改根目录的完成版要另跑 `bash scripts/quickstart.sh --check` 和[当前回归](docs/reproducibility.md#current-tree--当前源码)，章节验收不能替代它。CI 另检查动态教学差异能从空骨架逐章应用、以及 19 章的自动验收；GDB、真实终端和架构练习依然需要人工观察。
+Changes to the final kernel under `source/` also require
+`make check-current`. CI additionally checks that the dynamic teaching diffs
+compose from the empty skeleton and that all 19 lessons verify. GDB sessions,
+real terminals, and design answers still need human review.
+
+## Edit the book
+
+The Orange Book is split under `book/src/`; GitHub links point into those files.
+Do not hand-edit generated output under `dist/` or `site/`.
+
+```bash
+python3 -m tools.book.check_links
+python3 -m tools.book.build           # dist/orange-book.md
+python3 -m tools.book.build --html    # requires mdBook
+```
+
+Keep one editable source. If a layout change affects GitHub browsing, verify the
+lesson index and internal anchors after the edit.
+
+## Naming and layout rules
+
+- C, assembly, and Python files: `snake_case`.
+- Shell and Markdown files: `kebab-case`.
+- Lesson directories: `NN-kebab-case`, declared in `course/manifest.json`.
+- QEMU regressions: `test_<mechanism>.py` under `tests/qemu/`.
+- New evidence runs: `run-NN-purpose`; never overwrite an archived run.
+- Never add `final`, `new2`, `temp`, `misc`, `utils`, or `common` files; use a
+  specific domain name instead.
+- Keep `.gitkeep` only in the three empty scopes of lesson 01.
+- Do not add a README inside a lesson; teaching material belongs in `book/`.
+
+## Project tasks and cleanup
+
+The root `Makefile` aggregates existing entry points and does not replace the
+chapter Makefiles. `make check-fast` checks the book, tooling, and patch chain;
+`make check` also re-runs all lessons and the final QEMU regressions.
+
+Build and verification logs are kept under `build/`. `make clean` only previews
+directories created by course verification, Quickstart, and the full-system
+regression; `make clean-apply` removes exactly that list. Manually named build
+directories are never touched.
+
+## Tests
+
+```bash
+make test                                  # all tooling tests
+python3 -m unittest tests.tooling.test_book -v
+python3 -m unittest discover -s tests/tooling -t . -v
+```
+
+Tests must not depend on the repository's commit history, must not write outside
+`build/`, and must not open a caller-supplied disk image.
+
+## Licensing
+
+Source code is MIT; the book and project documentation are CC BY-SA 4.0. By
+contributing you agree your changes are released under those terms. Course
+submission files under `docs/course/` are administrative records and outside
+that grant; do not add third-party material unless its license permits
+redistribution.
