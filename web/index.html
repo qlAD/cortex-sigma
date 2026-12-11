@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cortex-Σ · 从零到一，亲手构建 RISC-V 操作系统</title>
+  <meta name="description" content="Cortex-Σ 是一套 RISC-V 操作系统动手课程：一本橙皮书、19 章实验，从第一条启动指令写到 Shell 从磁盘加载 ELF。">
+  <meta property="og:title" content="Cortex-Σ · 从零到一，亲手构建 RISC-V 操作系统">
+  <meta property="og:description" content="19 章动手课程，一本橙皮书。每章都有完整、可独立复跑的参考代码。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("cortex-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.dataset.theme = saved;
+        } else if (window.matchMedia("(prefers-color-scheme: light)").matches) {
+          document.documentElement.dataset.theme = "light";
+        }
+      } catch (error) {
+        /* localStorage can be unavailable; keep the dark default. */
+      }
+    })();
+  </script>
+</head>
+<body class="home">
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="Cortex-Σ 首页">
+        <span class="brand-mark" aria-hidden="true">Σ</span>
+        <span>Cortex-Σ</span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#curriculum">课程</a>
+        <a href="book/">橙皮书</a>
+        <a href="#quickstart">快速开始</a>
+        <a class="nav-github" href="https://github.com/qlAD/cortex-sigma">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="切换深浅色主题" aria-pressed="false">
+        <span class="theme-icon" aria-hidden="true"></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero container">
+      <div class="hero-copy">
+        <p class="eyebrow">RISC-V · RV64 · QEMU · 从零到一</p>
+        <h1>从一个空仓库开始，<br><span class="accent">亲手写一个操作系统</span></h1>
+        <p class="lede">
+          Cortex-Σ 是一本完整的橙皮书和 19 章动手课程。你将用 C 和 RISC-V
+          汇编实现启动、陷阱、虚拟内存、进程、文件系统和 Shell，最后从磁盘加载自己的程序。
+        </p>
+        <div class="actions">
+          <a class="button primary" href="book/">开始阅读橙皮书</a>
+          <a class="button" href="https://github.com/qlAD/cortex-sigma">
+            在 GitHub 上查看
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2h10v10h-2V5.41l-8.29 8.3-1.42-1.42 8.3-8.29H4V2Z"/></svg>
+          </a>
+        </div>
+        <ul class="hero-meta" aria-label="课程概览">
+          <li><strong>19</strong> 章动手课程</li>
+          <li><strong>7</strong> 篇学习路线</li>
+          <li><strong>0</strong> 台真机需求</li>
+        </ul>
+      </div>
+
+      <div class="terminal" role="img" aria-label="Cortex-Σ Shell 的真实运行输出示例">
+        <div class="terminal-bar" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <em>cortex — qemu-system-riscv64</em>
+        </div>
+        <pre><code><span class="term-muted">$</span> bash scripts/quickstart.sh
+<span class="term-ok">[boot]</span> Cortex-Sigma reached S-mode
+<span class="term-ok">[vm]</span> Sv39 enabled; alias read/write passed
+<span class="term-ok">[smp]</span> hart 0 online in S-mode
+<span class="term-ok">[shell]</span> CortexFS ready
+<span class="term-prompt">cortex&gt;</span> ls
+readme.txt
+hello.elf
+bad.elf
+private.txt
+<span class="term-prompt">cortex&gt;</span> run hello.elf
+<span class="term-ok">[shell]</span> loaded from disk: hello.elf
+<span class="term-ok">[disk-app]</span> data and bss OK
+<span class="term-out">[shell] exit=0x07</span></code></pre>
+      </div>
+    </section>
+
+    <section class="stats container" aria-label="项目数据">
+      <div><strong>19</strong><span>章完整课程</span></div>
+      <div><strong>19</strong><span>套可跑参考代码</span></div>
+      <div><strong>5</strong><span>组宿主回归</span></div>
+      <div><strong>MIT</strong><span>源码许可</span></div>
+    </section>
+
+    <section class="features container" aria-labelledby="features-title">
+      <div class="section-heading">
+        <p class="eyebrow">为什么是 Cortex-Σ</p>
+        <h2 id="features-title">不是玩具内核，是一条能走完的路</h2>
+        <p>每个机制都落在可启动、可调试、可复现的代码上。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">01</span>
+          <h3>每章独立可跑</h3>
+          <p>19 章都有完整参考树。跳章复跑不需要补历史提交，也不依赖上一章的成果。</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">02</span>
+          <h3>证据可复现</h3>
+          <p>QEMU 回归、GDB 记录与性能样本随书归档，每个结论都能沿着日志复查。</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">03</span>
+          <h3>真实的内核机制</h3>
+          <p>Sv39 页表、virtio-blk、CortexFS、按需分页与换出、SMP 时钟抢占与自旋锁。</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">04</span>
+          <h3>从启动到 Shell</h3>
+          <p>第一条启动指令、陷阱与时钟、用户态 ABI、ELF 加载，最后从磁盘运行你的程序。</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">05</span>
+          <h3>全软件模拟</h3>
+          <p>QEMU 完成全部运行。不需要 RISC-V 真机、KVM 或容器守护进程。</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-icon" aria-hidden="true">06</span>
+          <h3>一本唯一的教材</h3>
+          <p>橙皮书是课程文档；源码在 <code>source/</code> 与 <code>course/lessons/</code>，各司其职。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="curriculum container" id="curriculum" aria-labelledby="curriculum-title">
+      <div class="section-heading">
+        <p class="eyebrow">课程路线</p>
+        <h2 id="curriculum-title">七篇，从空仓库到磁盘 ELF</h2>
+        <p>按顺序实现，或直接跳到你想复跑的一章。</p>
+      </div>
+      {{CURRICULUM}}
+    </section>
+
+    <section class="quickstart container" id="quickstart" aria-labelledby="quickstart-title">
+      <div class="section-heading">
+        <p class="eyebrow">快速开始</p>
+        <h2 id="quickstart-title">五分钟内看到第一个提示符</h2>
+        <p>Linux 或 WSL 2 的 Ubuntu 26.04。把这些命令放在 Linux 文件系统里，路径不要含空格或逗号。</p>
+      </div>
+      <div class="code-window">
+        <div class="code-window-bar" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <em>bash</em>
+        </div>
+        <pre><code class="language-bash">sudo apt install -y git make gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu \
+  qemu-system-riscv gdb-multiarch python3
+git clone https://github.com/qlAD/cortex-sigma.git
+cd cortex-sigma
+bash scripts/quickstart.sh</code></pre>
+        <button class="copy-button" type="button" data-copy>复制命令</button>
+      </div>
+      <p class="quickstart-note">
+        在 <code>cortex&gt;</code> 输入 <code>ls</code>、<code>cat readme.txt</code>、
+        <code>run hello.elf</code>。程序以 <code>0x07</code> 退出后回到提示符；
+        按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 再按 <kbd>x</kbd> 退出 QEMU。
+      </p>
+    </section>
+
+    <section class="cta container" aria-label="开始阅读">
+      <div class="cta-panel">
+        <div>
+          <p class="eyebrow">橙皮书</p>
+          <h2>把每一个机制读到底</h2>
+          <p>准备知识、19 章动手课程和 A–E 附录，全部可以在线阅读，也可以回到 GitHub 看源码与证据。</p>
+        </div>
+        <a class="button primary" href="book/">打开橙皮书</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">Σ</span><span>Cortex-Σ</span></a>
+        <p>Learn OS by building one.</p>
+      </div>
+      <nav aria-label="页脚链接">
+        <a href="book/">橙皮书</a>
+        <a href="https://github.com/qlAD/cortex-sigma">GitHub</a>
+        <a href="https://github.com/qlAD/cortex-sigma/blob/main/CONTRIBUTING.md">贡献指南</a>
+        <a href="https://github.com/qlAD/cortex-sigma/blob/main/LICENSE">MIT 许可</a>
+        <a href="https://github.com/qlAD/cortex-sigma/blob/main/LICENSE-DOCS">文档许可</a>
+      </nav>
+      <p class="footer-note">源码以 MIT 发布；橙皮书与工程文档以 CC BY-SA 4.0 发布。</p>
+    </div>
+  </footer>
+
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

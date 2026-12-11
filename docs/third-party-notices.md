@@ -10,6 +10,8 @@
 | [QEMU 10.2.1](https://gitlab.com/qemu-project/qemu/-/blob/v10.2.1/COPYING) | 启动 RISC-V `virt`，模拟 UART 和 virtio-blk，并提供 GDB stub | 上游 `COPYING` 以 GPL-2.0 为主，部分组件有各自许可；Ubuntu 打包版权见 `/usr/share/doc/qemu-system-riscv/copyright` | 不修改、不分发 QEMU；仅用命令行参数设置虚拟机 |
 | [GNU GCC](https://gcc.gnu.org/onlinedocs/gcc/Copying.html)、[Binutils](https://www.gnu.org/software/binutils/)、[GDB](https://www.sourceware.org/gdb/)、[Make](https://www.gnu.org/software/make/) | 交叉编译、链接、ELF 检查、调试与构建 | 工具主要采用 GNU GPL；运行时库、文档等按各包注明的条款和例外，见系统对应包的 `/usr/share/doc/<包名>/copyright` | 不改动工具；内核使用 freestanding 构建，链接不包含宿主启动文件或标准库 |
 | [Git](https://git-scm.com/about/free-and-open-source)、[Python 3](https://docs.python.org/3/license.html) | 阶段版本管理；宿主端测试、镜像与基准脚本 | Git 项目采用 GPL-2.0；Python 解释器与标准库许可见 Python 文档及发行包 | 仅运行已安装的工具；项目 Python 脚本不随附解释器或额外第三方包 |
+| [Python-Markdown](https://python-markdown.github.io/) | `make web` 把 `book/src` 的 Markdown 渲染成静态站点 | BSD-3-Clause，见上游 `LICENSE` | 仅构建期使用，不分发库文件；通过 Ubuntu `python3-markdown` 或 `pyproject.toml` 的 `web` extra 安装 |
+| [Prism.js 1.29.0](https://prismjs.com/) | 在线橙皮书的代码高亮 | MIT；许可证副本随文件保存在 `web/assets/vendor/prism/LICENSE` | 原样打包进 `web/assets/vendor/prism/`，随站点产物分发；版本记录在 `docs/site.md` |
 
 ## 文档和设计参考
 

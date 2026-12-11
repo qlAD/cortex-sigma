@@ -4,6 +4,14 @@ All notable project changes are recorded here. The course's historical evidence
 keeps its own commit identifiers; this file records project-level structure and
 release notes.
 
+## 1.3.0 - 2026-12-11
+
+### Added
+
+- Static website and online Orange Book generated from `book/src/`, with
+  client-side search, theme switching, a mobile navigation drawer, and GitHub
+  Pages deployment from `main`.
+
 ## 1.2.2 - 2026-12-11
 
 ### Fixed
