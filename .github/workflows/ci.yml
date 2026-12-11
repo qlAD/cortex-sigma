@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Install Python
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3
+      - name: Check book, tooling, and patch chain
+        run: make check-fast
+
+  course-qemu:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 20
+    needs: quality
+    steps:
+      - name: Install the Ubuntu toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git make \
+            gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu \
+            qemu-system-riscv gdb-multiarch python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify chapter references without Git history
+        run: |
+          course=$(mktemp -d)
+          cp -R course tools scripts "$course/"
+          PYTHONPATH="$course" python3 -m tools.course verify --all
+
+  current-qemu:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 20
+    needs: quality
+    steps:
+      - name: Install the Ubuntu toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git make \
+            gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu \
+            qemu-system-riscv gdb-multiarch python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify the current tree
+        run: |
+          bash scripts/quickstart.sh --check
+          # The container may run under a different UID than the checkout's owner.
+          work=$(mktemp -d build/ci-current-XXXXXX)
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory \
+            GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE" \
+            bash tests/qemu/test_full_system.sh "$work/logs"

@@ -1,0 +1,45 @@
+name: Reproduction problem
+description: A lesson, quickstart, or final-kernel result that differs from the documentation
+title: "[repro] "
+labels: ["reproduction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove credentials, personal data, and private paths. Do not attach real
+        disks, system images, or material you lack the right to redistribute.
+  - type: input
+    id: entry
+    attributes:
+      label: Entry point
+      description: Lesson number or quickstart; chapter reference, your own tree, or final kernel?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment and revision
+      description: Host/WSL, QEMU and cross-GCC versions, `git rev-parse HEAD`, and any local edits.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: Paste the shortest command sequence and flags; say whether BUILD and the image were fresh.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed
+      description: Include the smallest relevant serial log or tool output.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I used a disposable image and did not upload real disks or private material.
+          required: true

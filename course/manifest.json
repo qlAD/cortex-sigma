@@ -1,0 +1,21 @@
+[
+  {"number":1, "slug":"setup", "path":"01-setup", "title":"工具链与空仓库", "checker":"setup"},
+  {"number":2, "slug":"boot", "path":"02-boot", "title":"没有固件的启动", "checker":"boot"},
+  {"number":3, "slug":"uart", "path":"03-uart", "title":"串口、断言与 GDB", "checker":"uart"},
+  {"number":4, "slug":"traps", "path":"04-traps", "title":"陷阱与时钟", "checker":"traps"},
+  {"number":5, "slug":"sv39", "path":"05-sv39", "title":"物理页与 Sv39", "checker":"sv39"},
+  {"number":6, "slug":"user-mode", "path":"06-user-mode", "title":"第一个用户程序", "checker":"user-mode"},
+  {"number":7, "slug":"processes", "path":"07-processes", "title":"进程与独立地址空间", "checker":"processes"},
+  {"number":8, "slug":"threads", "path":"08-threads", "title":"共享地址空间与线程", "checker":"threads"},
+  {"number":9, "slug":"preemption", "path":"09-preemption", "title":"时钟抢占与多 hart", "checker":"preemption"},
+  {"number":10, "slug":"locks", "path":"10-locks", "title":"原子操作、自旋锁与互斥锁", "checker":"locks"},
+  {"number":11, "slug":"virtio", "path":"11-virtio", "title":"Virtio 块设备与交换槽", "checker":"virtio"},
+  {"number":12, "slug":"filesystem", "path":"12-filesystem", "title":"CortexFS 与重启持久化", "checker":"filesystem"},
+  {"number":13, "slug":"swap", "path":"13-swap", "title":"按需分页与真实换页", "checker":"swap"},
+  {"number":14, "slug":"file-abi", "path":"14-file-abi", "title":"用户文件 ABI", "checker":"file-abi"},
+  {"number":15, "slug":"disk-elf", "path":"15-disk-elf", "title":"Shell 与磁盘 ELF", "checker":"disk-elf"},
+  {"number":16, "slug":"integration", "path":"16-integration", "title":"综合验收与证据", "checker":"integration"},
+  {"number":17, "slug":"benchmark", "path":"17-benchmark", "title":"两种驻留预算的分页基准", "checker":"benchmark"},
+  {"number":18, "slug":"release", "path":null, "title":"发布与热修演练", "checker":"release"},
+  {"number":19, "slug":"architecture", "path":null, "title":"三种内核设计对照", "checker":"architecture", "reuse":15}
+]

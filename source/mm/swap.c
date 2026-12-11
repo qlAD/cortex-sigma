@@ -1,5 +1,5 @@
-#include "swap.h"
-#include "../kernel/panic.h"
+#include "mm/swap.h"
+#include "kernel/panic.h"
 
 #define SLOT_WORD_BITS 64u
 static uint64_t slot_map[(SWAP_SLOT_COUNT + SLOT_WORD_BITS - 1) / SLOT_WORD_BITS];

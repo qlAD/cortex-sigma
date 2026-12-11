@@ -1,9 +1,9 @@
 #ifndef CORTEX_MM_SWAP_H
 #define CORTEX_MM_SWAP_H
 
-#include "../abi/disk_layout.h"
-#include "../drivers/virtio_blk.h"
-#include "page.h"
+#include "abi/disk_layout.h"
+#include "drivers/virtio_blk.h"
+#include "mm/page_allocator.h"
 
 #define SWAP_SECTORS_PER_SLOT (PAGE_SIZE / BLK_SECTOR_SIZE)
 #define SWAP_SLOT_COUNT ((DISK_SWAP_END - DISK_SWAP_FIRST) / SWAP_SECTORS_PER_SLOT)

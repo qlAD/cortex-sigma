@@ -1,8 +1,9 @@
-#include "trap.h"
-#include "shell.h"
-#include "panic.h"
-#include "../drivers/uart.h"
-#include "user.h"
+#include "kernel/trap.h"
+#include "kernel/shell.h"
+#include "kernel/panic.h"
+#include "kernel/syscall.h"
+#include "kernel/user_runtime.h"
+#include "drivers/uart.h"
 
 enum {
     CAUSE_U_ECALL  = 8,
@@ -45,11 +46,9 @@ void trap_init(void)
     __asm__ volatile ("csrw stvec, %0" :: "r"(s_trap_entry) : "memory");
 }
 
-void trap_self_test(void)
+unsigned int trap_supervisor_ecall_count(void)
 {
-    unsigned int before = ecall_count;
-    __asm__ volatile ("ecall" ::: "memory");
-    KASSERT(ecall_count == before + 1);
+    return ecall_count;
 }
 
 void timer_demo_start(void)
@@ -105,7 +104,7 @@ void s_trap_dispatch(struct trap_frame *frame)
     }
 
     if (cause == CAUSE_U_ECALL && frame->from_user != 0) {
-        unsigned long resume_pc = user_syscall(frame, pc + 4);
+        unsigned long resume_pc = syscall_dispatch(frame, pc + 4);
         __asm__ volatile ("csrw sepc, %0" :: "r"(resume_pc) : "memory");
         return;
     }
@@ -123,7 +122,7 @@ void s_trap_dispatch(struct trap_frame *frame)
                 arm_timer(now);
 
                 if (frame->from_user != 0) {
-                    unsigned long resume_pc = user_preempt(frame, pc);
+                    unsigned long resume_pc = user_runtime_preempt(frame, pc);
                     __asm__ volatile ("csrw sepc, %0"
                                       :: "r"(resume_pc) : "memory");
                 }
@@ -146,7 +145,7 @@ void s_trap_dispatch(struct trap_frame *frame)
     if (frame->from_user != 0 &&
         (cause == CAUSE_LOAD_PAGE_FAULT || cause == CAUSE_STORE_PAGE_FAULT)) {
         __asm__ volatile ("csrr %0, stval" : "=r"(value));
-        if (user_page_fault(value)) {
+        if (user_runtime_page_fault(value)) {
             return; /* Retry the original instruction at sepc. */
         }
     }

@@ -1,5 +1,5 @@
-#include "panic.h"
-#include "../drivers/uart.h"
+#include "kernel/panic.h"
+#include "drivers/uart.h"
 
 static void print_line_number(unsigned int line)
 {
