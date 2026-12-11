@@ -1,0 +1,34 @@
+name: Course feedback
+description: An unclear explanation, exercise, or acceptance criterion in the Orange Book
+title: "[course] "
+labels: ["course"]
+body:
+  - type: input
+    id: lesson
+    attributes:
+      label: Lesson
+      description: Lesson number and title, for example `13 · 按需分页与真实换页`
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: Route
+      options:
+        - Building from an empty repository
+        - Replaying a chapter reference tree
+        - Reading only
+    validations:
+      required: true
+  - type: textarea
+    id: obstacle
+    attributes:
+      label: Where you stopped
+      description: Quote the step and say what you expected to understand or see.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested improvement
+      description: Optional. Do not paste third-party material you cannot redistribute.

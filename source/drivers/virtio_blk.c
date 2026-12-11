@@ -1,5 +1,5 @@
 #include "virtio_blk.h"
-#include "../kernel/panic.h"
+#include "kernel/panic.h"
 
 /* Modern virtio-mmio register offsets. */
 enum {

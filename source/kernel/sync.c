@@ -1,6 +1,6 @@
-#include "sync.h"
-#include "panic.h"
-#include "../drivers/uart.h"
+#include "kernel/sync.h"
+#include "kernel/panic.h"
+#include "drivers/uart.h"
 
 enum { HART_LIMIT = 3, ROUNDS = 2000 };
 

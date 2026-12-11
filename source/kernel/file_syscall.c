@@ -1,6 +1,6 @@
-#include "file_syscall.h"
-#include "../fs/fs.h"
-#include "../mm/vm.h"
+#include "kernel/file_syscall.h"
+#include "fs/cortexfs.h"
+#include "mm/address_space.h"
 
 _Static_assert(ABI_FILE_NAME_MAX == FS_NAME_MAX, "file name ABI matches CortexFS");
 _Static_assert(ABI_FILE_IO_MAX <= FS_FILE_MAX, "syscall I/O fits CortexFS");

@@ -1,11 +1,11 @@
-#include "shell.h"
-#include "elf_load.h"
-#include "panic.h"
+#include "kernel/shell.h"
+#include "kernel/elf_loader.h"
+#include "kernel/panic.h"
 #include "trap.h"
-#include "../abi/syscall.h"
-#include "../drivers/uart.h"
-#include "../fs/fs.h"
-#include "../mm/vm.h"
+#include "abi/syscall.h"
+#include "drivers/uart.h"
+#include "fs/cortexfs.h"
+#include "mm/address_space.h"
 
 enum { LINE_MAX = 64, VISITOR_UID = 1001 };
 static int app_running;

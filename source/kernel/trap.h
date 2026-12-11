@@ -21,7 +21,7 @@ _Static_assert(offsetof(struct trap_frame, tp) == 248, "tp offset");
 _Static_assert(sizeof(struct trap_frame) == 256, "trap frame size");
 
 void trap_init(void);
-void trap_self_test(void);
+unsigned int trap_supervisor_ecall_count(void);
 void timer_demo_start(void);
 unsigned int timer_demo_ticks(void);
 void timer_user_start(void);

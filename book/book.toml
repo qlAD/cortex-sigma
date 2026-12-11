@@ -1,0 +1,15 @@
+[book]
+title = "Cortex-Σ 从零到一橙皮书"
+authors = ["Cortex-Σ contributors"]
+language = "zh-CN"
+multilingual = false
+src = "src"
+
+[build]
+build-dir = "../site"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/qlAD/cortex-sigma"
+edit-url-template = "https://github.com/qlAD/cortex-sigma/edit/main/book/src/{path}"
+site-url = "/cortex-sigma/"

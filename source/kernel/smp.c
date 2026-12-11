@@ -1,8 +1,8 @@
-#include "smp.h"
-#include "sync.h"
-#include "panic.h"
+#include "kernel/smp.h"
+#include "kernel/sync.h"
+#include "kernel/panic.h"
 #include "trap.h"
-#include "../drivers/uart.h"
+#include "drivers/uart.h"
 
 enum { HART_LIMIT = 3 };
 

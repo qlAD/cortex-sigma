@@ -1,6 +1,6 @@
 # Reproducibility and debugging · 复现与调试
 
-[项目首页](../README.md) · [橙皮书章节索引](<../Cortex-Σ 从零到一橙皮书.md#chapter-index>)
+[项目首页](../README.md) · [橙皮书章节索引](../book/src/README.md#chapter-index)
 
 ## Tested host / 已取证的宿主
 
@@ -31,25 +31,25 @@ For all five host regressions on the current tree, use a fresh log directory:
 ```bash
 mkdir -p build &&
   check_dir=$(mktemp -d "$PWD/build/acceptance-XXXXXX") &&
-  bash tests/ch16_demo.sh "$check_dir/logs"
+  bash tests/qemu/test_full_system.sh "$check_dir/logs"
 ```
 
 The script builds eight variants; it checks disk, filesystem, paging, file ABI and Shell using independent output and fixture disks. It records tool versions including GDB, not a GDB session.
 
-八种构建覆盖磁盘、文件系统、分页、文件 ABI 和 Shell 五组回归，各自的产物和磁盘隔离。[第 16、17 章](<../Cortex-Σ 从零到一橙皮书.md#lab-ch16>)区分自动回归、交互、调试和计时。[第 13 章](<../Cortex-Σ 从零到一橙皮书.md#lab-ch13>)可选 Svade 对照另需 `svade`、`svadu`；常规课程从第 04 章起要求 `rv64,sstc=true`。
+八种构建覆盖磁盘、文件系统、分页、文件 ABI 和 Shell 五组回归，各自的产物和磁盘隔离。[第 16、17 章](../book/src/lessons/16-integration.md#lab-ch16)区分自动回归、交互、调试和计时。[第 13 章](../book/src/lessons/13-swap.md#lab-ch13)可选 Svade 对照另需 `svade`、`svadu`；常规课程从第 04 章起要求 `rv64,sstc=true`。
 
 ## Course trees and archival evidence / 章节源码与历史证据
 
 ```bash
-python3 scripts/learn.py list
-python3 scripts/learn.py verify 06
-python3 scripts/learn.py verify --all
-python3 scripts/learn.py chain
+python3 -m tools.course list
+python3 -m tools.course verify 06
+python3 -m tools.course verify --all
+python3 -m tools.course chain
 ```
 
 `verify` uses the chapter tree in this checkout, including local edits; use `--tree` with a single chapter to check a learner's implementation. `chain` checks that the diffs computed from adjacent chapter directories compose from the blank skeleton. Neither command requires the repository's commit history; a source ZIP also works with the listed tools.
 
-`verify` 默认检查本仓库 `learn/` 下的章节源码，包含本地改动；`--tree` 检查自己的单章实现。`chain` 独立检查相邻章目录的即时差异从空骨架能逐章应用。两者的日志都写入 `build/` 下的新目录；不覆盖 `evidence/`，不使用旧日志里的绝对路径。课程交付和证据清单见[橙皮书附录 E](<../Cortex-Σ 从零到一橙皮书.md#appendix-e>)。
+`verify` 默认检查本仓库 `course/lessons/` 下的章节源码，包含本地改动；`--tree` 检查自己的单章实现。`chain` 独立检查相邻章目录的即时差异从空骨架能逐章应用。两者的日志都写入 `build/` 下的新目录；不覆盖 `evidence/`，不使用旧日志里的绝对路径。课程交付和证据清单见[橙皮书附录 E](../book/src/appendices/e-evidence-and-release.md#appendix-e)。
 
 ## Troubleshooting / 排错
 
@@ -60,4 +60,4 @@ python3 scripts/learn.py chain
 | Typing seems ignored, or `quit` does not exit | Use a real TTY for the interactive launcher; host exit is **Ctrl+A, then x**. 自动环境用 `--check`；来宾 `quit` 不会退出 QEMU。 |
 | GDB says connection refused or stops at unexpected addresses | Use the same `kernel.elf` with `qemu-gdb`, check loopback port 1234, and detach before console exit. 调试用同一构建；需要换端口时同时修改 `GDB_PORT` 和 `target remote`。 |
 | Build options or evidence seem stuck | Use a new `BUILD` per variant; flags aren't object prerequisites. WSL 使用 Linux 文件系统，路径不要含空格或逗号；读日志里本轮 SHA 再排查。 |
-| A chapter is missing or builds the wrong variant | Use a complete copy of the files for that version, such as a source ZIP. Check `learn.py list` and the `source=` recorded in `revision.log`; do not mix the final tree and older lab flags. |
+| A chapter is missing or builds the wrong variant | Use a complete copy of the files for that version, such as a source ZIP. Check `python3 -m tools.course list` and the `source=` recorded in `revision.log`; do not mix the final tree and older lab flags. |

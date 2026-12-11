@@ -1,11 +1,19 @@
-~$*
-*.swp
-.DS_Store
-Thumbs.db
+# Generated build output
 /build/
+/dist/
+/site/
 /out/
-/learn/*/build/
-/learn/*/out/
+
+# Python
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Object files and editor droppings
 *.o
 *.d
+*.swp
+~$*
+.DS_Store
+Thumbs.db

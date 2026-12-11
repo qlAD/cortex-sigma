@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Orange Book
+    url: https://github.com/qlAD/cortex-sigma/blob/main/book/src/README.md
+    about: Read the lesson text and reproduction guide before filing a problem.
+  - name: Reproduction guide
+    url: https://github.com/qlAD/cortex-sigma/blob/main/docs/reproducibility.md
+    about: Supported host, build variants, and troubleshooting.

@@ -2,7 +2,7 @@
 #define CORTEX_KERNEL_FILE_SYSCALL_H
 
 #include <stdint.h>
-#include "../abi/syscall.h"
+#include "abi/syscall.h"
 
 struct vm_pager;
 
