@@ -4,7 +4,7 @@ title: "Cortex-Σ: Learn OS by Building One"
 abstract: "A 19-lesson RISC-V operating systems course and teaching kernel."
 authors:
   - name: "Cortex-Σ contributors"
-version: "1.2.2"
+version: "1.3.0"
 date-released: "2026-12-11"
 license: MIT
 repository-code: "https://github.com/qlAD/cortex-sigma"
