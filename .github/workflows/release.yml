@@ -13,6 +13,11 @@ jobs:
     runs-on: ubuntu-24.04
     container: ubuntu:26.04
     timeout-minutes: 30
+    env:
+      # The container UID may not own the mounted checkout; Git and gh need this.
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
     steps:
       - name: Install the Ubuntu toolchain
         run: |

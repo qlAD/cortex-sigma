@@ -4,7 +4,21 @@ All notable project changes are recorded here. The course's historical evidence
 keeps its own commit identifiers; this file records project-level structure and
 release notes.
 
-## Unreleased
+## 1.2.2 - 2026-12-11
+
+### Fixed
+
+- Trust the mounted checkout for Git and `gh` inside the release container, so
+  the GitHub Release step can read repository metadata.
+
+## 1.2.1 - 2026-12-11
+
+### Fixed
+
+- Let the full-system regression read Git metadata in containers whose UID does
+  not own the mounted checkout, so the release workflow can complete.
+
+## 1.2.0 - 2026-12-11
 
 ### Changed
 
