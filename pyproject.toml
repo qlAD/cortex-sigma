@@ -17,6 +17,9 @@ classifiers = [
   "Topic :: System :: Operating System Kernels",
 ]
 
+[project.optional-dependencies]
+web = ["markdown>=3.5"]
+
 [tool.setuptools.packages.find]
 include = ["tools*", "tests*"]
 

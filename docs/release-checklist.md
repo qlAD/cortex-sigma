@@ -8,6 +8,7 @@
 - [ ] **Trial readers:** ask a few people unfamiliar with the project to start at the homepage and use the Orange Book. Give them the candidate only after confirming they may receive it. Record where they stop; fix repeatable blockers before promoting. 经授权邀请没看过项目的人试读，不代替对方填写数据。
 - [ ] **Clean candidate:** on the selected SHA record dependencies, run `chain`, `verify --all`, the current `quickstart.sh --check` and `tests/qemu/test_full_system.sh`, and check a real terminal plus at least the intended GDB evidence. Keep new logs separate from old evidence. For timings record every sample and warmup. 在干净候选上重新验证；不要拿历史或未提交时的记录替代。
 - [ ] **Release branch and public checks:** use the project's existing Gitflow, merge the reviewed candidate to `main`, confirm the default-branch homepage, book navigation, replay from a source ZIP or a shallow checkout, and the actual GitHub Actions run. Bring release corrections back to `develop`. Only then create an approved new tag/Release and update About/topics; leave `v1.0.0` intact. 对外操作需要另外确认，不根据本文件自动执行。
+- [ ] **Website:** run `make check-web` and `make web`, then check the home page, online book navigation, search, and the GitHub Pages run. Confirm Settings → Pages uses GitHub Actions as its source. 构建并检查官网、在线书导航与搜索，确认 Pages 来源为 GitHub Actions。
 - [ ] **Share a worked lab, not just a repo URL:** use one of the following drafts after verification. Point to the published chapter, answer reproducibility issues, and follow up on the most common blocker. 发布后先分享一节实际实验，再根据反馈迭代。
 
 ## Trial-reader prompt / 试读任务

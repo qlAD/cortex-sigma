@@ -1,6 +1,6 @@
 # Cortex-Σ · 从零实现操作系统
 
-[橙皮书](book/src/README.md) · [复现与调试](docs/reproducibility.md) · [English](README.md)
+[橙皮书](book/src/README.md) · [在线站点](https://qlad.github.io/cortex-sigma/) · [复现与调试](docs/reproducibility.md) · [English](README.md)
 
 从第一条 RISC-V 启动指令写到用户态、调度、真实换页和文件系统，最后让自己的
 Shell 从磁盘加载 ELF。课程共 19 章，**橙皮书是唯一的课程文档**；每章都自带
@@ -28,7 +28,8 @@ bash scripts/quickstart.sh
 
 ## 开始学习
 
-从[第 1 章](book/src/lessons/01-setup.md)搭建工具链，或从
+在[在线站点](https://qlad.github.io/cortex-sigma/book/)阅读橙皮书，或从
+[第 1 章](book/src/lessons/01-setup.md)搭建工具链，或从
 [章节索引](book/src/README.md#chapter-index)选一章复跑。`source/` 是最终版，
 `course/lessons/` 是各章的参考树；不要混用。
 
@@ -37,7 +38,9 @@ bash scripts/quickstart.sh
 ```text
 source/        最终版内核和用户程序
 course/        课程清单与可复跑章节源码
-book/          橙皮书唯一可编辑源（可生成 dist/ 或 site/）
+book/          橙皮书唯一可编辑源（可生成 dist/、site/ 或 build/mdbook/）
+web/           网站模板、样式、脚本与本地化第三方资源
+site/          生成的网站（不提交）
 tests/         工具测试、QEMU 回归与共享夹具
 benchmarks/    宿主性能测量
 tools/         课程、教材与构建产物工具
@@ -53,6 +56,8 @@ make check-course   # 在 QEMU 中验收 19 章
 make check-current  # Quickstart 加五组宿主回归
 make check          # 以上全部
 make book           # 生成 dist/orange-book.md；HTML=1 需要 mdBook
+make web            # 生成 site/：官网与在线橙皮书
+make check-web      # 网站构建器测试
 make clean          # 预览可清理的临时构建目录
 ```
 

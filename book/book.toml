@@ -6,7 +6,7 @@ multilingual = false
 src = "src"
 
 [build]
-build-dir = "../site"
+build-dir = "../build/mdbook"
 create-missing = false
 
 [output.html]
