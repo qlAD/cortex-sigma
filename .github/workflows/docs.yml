@@ -8,7 +8,12 @@ on:
       - "README.md"
       - "README.zh-CN.md"
       - "CONTRIBUTING.md"
+      - "Makefile"
+      - "pyproject.toml"
+      - "web/**"
       - "tools/book/**"
+      - "tools/web/**"
+      - "tests/tooling/test_web.py"
       - ".github/workflows/docs.yml"
   push:
     branches: [main]
@@ -29,9 +34,13 @@ jobs:
       - name: Install Python
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends python3
+          sudo apt-get install -y --no-install-recommends python3 python3-markdown
       - name: Check links and build the single-file book
         run: |
           python3 -m tools.book.check_links
           python3 -m tools.book.build
           printf 'Generated Orange Book for %s: dist/orange-book.md\n' "$GITHUB_SHA"
+      - name: Check and build the static site
+        run: |
+          make check-web
+          make web

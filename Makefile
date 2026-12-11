@@ -3,7 +3,8 @@ BASH ?= bash
 export PYTHONDONTWRITEBYTECODE := 1
 
 .PHONY: help quickstart check-fast check-docs check-tooling check-chain \
-        check-course check-current check test benchmark book clean clean-apply
+        check-course check-current check test benchmark book web check-web \
+        clean clean-apply
 .NOTPARALLEL:
 
 help:
@@ -17,6 +18,8 @@ help:
 	  '  make check            Run every check above' \
 	  '  make benchmark        Measure both resident-page budgets' \
 	  '  make book             Build dist/orange-book.md (add HTML=1 for mdBook)' \
+	  '  make web              Build the static site and online Orange Book into site/' \
+	  '  make check-web        Test the static site builder' \
 	  '  make clean            Preview removable generated build directories' \
 	  '  make clean-apply      Remove the directories shown by make clean'
 
@@ -56,6 +59,12 @@ benchmark:
 
 book:
 	$(PYTHON) -m tools.book.build $(if $(HTML),--html,)
+
+web:
+	$(PYTHON) -m tools.web.build
+
+check-web:
+	$(PYTHON) -m unittest tests.tooling.test_web -v
 
 clean:
 	$(PYTHON) -m tools.artifacts.clean

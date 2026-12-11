@@ -1,6 +1,6 @@
 # Cortex-Σ · Learn OS by Building One
 
-[Orange Book](book/src/README.md) · [Reproducibility](docs/reproducibility.md) · [中文首页](README.zh-CN.md)
+[Orange Book](book/src/README.md) · [Website](https://qlad.github.io/cortex-sigma/) · [Reproducibility](docs/reproducibility.md) · [中文首页](README.zh-CN.md)
 
 Build a small RISC-V operating system from the first boot instruction to a shell
 that loads your own program from disk. The course has 19 hands-on lessons; the
@@ -31,9 +31,10 @@ terminal use `bash scripts/quickstart.sh --check`.
 
 ## Learn
 
-Start with [lesson 1](book/src/lessons/01-setup.md) to install the toolchain and
-create an empty learning repository, or open the [chapter index](book/src/README.md#chapter-index)
-to replay any lesson. `source/` is the final kernel; `course/lessons/` contains
+Read the [online Orange Book](https://qlad.github.io/cortex-sigma/book/), or start
+with [lesson 1](book/src/lessons/01-setup.md) to install the toolchain and
+create an empty learning repository. The [chapter index](book/src/README.md#chapter-index)
+replays any lesson. `source/` is the final kernel; `course/lessons/` contains
 the per-chapter reference trees. Do not mix them.
 
 ## Project layout
@@ -41,7 +42,9 @@ the per-chapter reference trees. Do not mix them.
 ```text
 source/        Final kernel and user workloads
 course/        Manifest and runnable lesson snapshots
-book/          Orange Book source (rendered to dist/ or site/)
+book/          Orange Book source (rendered to dist/, site/, or build/mdbook/)
+web/           Static site templates, styles, scripts, and vendored assets
+site/          Generated website (not committed)
 tests/         Tooling tests, QEMU regressions, shared fixtures
 benchmarks/    Host measurements
 tools/         Course, book, and artifact tooling
@@ -57,6 +60,8 @@ make check-course   # verify all 19 lessons in QEMU
 make check-current  # quickstart plus five host regressions
 make check          # everything above
 make book           # dist/orange-book.md; HTML=1 requires mdBook
+make web            # site/ with the home page and online Orange Book
+make check-web      # website builder tests
 make clean          # preview disposable build directories
 ```
 

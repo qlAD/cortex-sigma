@@ -6,6 +6,7 @@ itself lives only in [`book/src/`](../book/src/README.md).
 | Entry | Purpose |
 | --- | --- |
 | [`architecture.md`](architecture.md) | Repository layout and module responsibilities |
+| [`site.md`](site.md) | Website build, local preview, and GitHub Pages publishing |
 | [`reproducibility.md`](reproducibility.md) | Tested host, build variants, evidence policy |
 | [`release-checklist.md`](release-checklist.md) | Pre-release review and public-update checklist |
 | [`third-party-notices.md`](third-party-notices.md) | External tools, references, and licensing |

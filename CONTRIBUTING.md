@@ -61,16 +61,21 @@ Do not hand-edit generated output under `dist/` or `site/`.
 ```bash
 python3 -m tools.book.check_links
 python3 -m tools.book.build           # dist/orange-book.md
-python3 -m tools.book.build --html    # requires mdBook
+python3 -m tools.book.build --html    # requires mdBook, writes build/mdbook/
+sudo apt install -y python3-markdown  # only for the static website
+make check-web                        # website builder tests
+make web                              # site/ (see docs/site.md)
 ```
 
 Keep one editable source. If a layout change affects GitHub browsing, verify the
-lesson index and internal anchors after the edit.
+lesson index and internal anchors after the edit. Website templates and assets
+live under `web/`; never hand-edit `site/` or `build/mdbook/`.
 
 ## Naming and layout rules
 
 - C, assembly, and Python files: `snake_case`.
 - Shell and Markdown files: `kebab-case`.
+- Website files under `web/`: `kebab-case` (for example `book-page.html`).
 - Lesson directories: `NN-kebab-case`, declared in `course/manifest.json`.
 - QEMU regressions: `test_<mechanism>.py` under `tests/qemu/`.
 - New evidence runs: `run-NN-purpose`; never overwrite an archived run.
@@ -83,7 +88,9 @@ lesson index and internal anchors after the edit.
 
 The root `Makefile` aggregates existing entry points and does not replace the
 chapter Makefiles. `make check-fast` checks the book, tooling, and patch chain;
-`make check` also re-runs all lessons and the final QEMU regressions.
+`make check` also re-runs all lessons and the final QEMU regressions. `make web`
+generates the static site, and `make check-web` runs its builder tests; both
+require `python3-markdown`.
 
 Build and verification logs are kept under `build/`. `make clean` only previews
 directories created by course verification, Quickstart, and the full-system
@@ -95,8 +102,12 @@ directories are never touched.
 ```bash
 make test                                  # all tooling tests
 python3 -m unittest tests.tooling.test_book -v
+python3 -m unittest tests.tooling.test_web -v
 python3 -m unittest discover -s tests/tooling -t . -v
 ```
+
+The website test skips itself when `python3-markdown` is unavailable, so the
+default tooling suite stays dependency-free.
 
 Tests must not depend on the repository's commit history, must not write outside
 `build/`, and must not open a caller-supplied disk image.
